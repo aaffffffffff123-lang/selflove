@@ -166,13 +166,44 @@ body{
 #arcadeLink:focus-visible{outline:3px solid var(--vi);outline-offset:3px}
 #app:has(.ov:not(.hide)) #arcadeLink{top:calc(18px + env(safe-area-inset-top))}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
+#languageButton{right:62px;z-index:32;min-height:32px;padding:4px 10px;font:600 13px/1.2 'Gowun Dodum',sans-serif}
+#languageButton::after{content:"";display:inline-block;margin-left:6px;border:4px solid transparent;border-top-color:currentColor;transform:translateY(2px)}
+#languageDialog{width:min(290px,calc(100vw - 32px));padding:20px;border:2px solid var(--bl);border-radius:8px 16px 8px 14px;background:var(--cr);color:var(--dk);box-shadow:4px 5px 0 var(--bl)}
+#languageDialog::backdrop{background:rgba(42,18,56,.55)}
+#languageDialog label{display:block;margin-bottom:8px;font-size:20px}
+#languagePicker,#languageDone{width:100%;min-height:42px;font:inherit;border-radius:8px}
+#languagePicker{padding:5px 9px;background:#fff;color:var(--dk);border:1px solid var(--vi)}
+#languageDone{margin-top:14px;border:0;background:var(--vi);color:var(--cr);cursor:pointer}
+#languageButton:focus-visible,#languageDialog :focus-visible{outline:3px solid var(--mv);outline-offset:2px}
+#hold{touch-action:none}
+#say{overflow-wrap:anywhere}
+html:not(:lang(ko)) #say{word-break:normal}
+@media(max-height:540px){
+  .ov{padding:52px 20px 12px;overflow-y:auto}
+  .ov>*{flex-shrink:0}
+  .ov h1{font-size:clamp(25px,7vh,40px)}
+  #ouro{margin-top:5px;width:min(32vh,165px)}
+  #ouroCap{font-size:18px}
+  #rankBtn{width:110px}
+  #rankBtn,.ov .go{margin-top:8px}
+  #endScore{font-size:48px}
+  #rankBox{margin-top:6px}
+  #rankList{max-height:70px}
+  #ovEnd,#ovRank{justify-content:flex-start}
+}
 </style>
 </head>
 <body>
 <div id="app">
-  <a id="arcadeLink" href="https://aaffffffffff123-lang.github.io/arcade/" aria-label="혐규오락실로 돌아가기">
+  <a id="arcadeLink" href="https://aaffffffffff123-lang.github.io/arcade/" aria-label="혐규오락실로 돌아가기" data-label="arcade">
     <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M24.00 2.84 C27.19 2.93 30.48 3.49 33.44 4.70 C36.39 5.91 39.79 7.65 41.72 10.08 C43.64 12.51 44.41 16.18 44.97 19.28 C45.53 22.39 45.73 25.72 45.08 28.74 C44.42 31.76 43.07 35.11 41.06 37.40 C39.05 39.69 35.87 41.15 33.03 42.47 C30.19 43.79 27.09 45.14 24.00 45.31 C20.91 45.47 17.40 44.72 14.49 43.46 C11.58 42.19 8.30 40.21 6.54 37.72 C4.78 35.22 4.45 31.57 3.93 28.51 C3.41 25.45 2.76 22.23 3.42 19.37 C4.08 16.52 6.10 13.90 7.91 11.36 C9.72 8.82 11.61 5.56 14.29 4.14 C16.97 2.72 20.81 2.75 24.00 2.84 Z" fill="#221D1F"/><g stroke="#EFF1EC" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M13.2 8.4V17.9"/><path d="M20.4 6.2V16.6"/><path d="M27.6 6.2V16.6"/><path d="M34.6 8.8V18.3"/></g><g fill="#EFF1EC"><ellipse cx="18.1" cy="25.2" rx="2" ry="2.3"/><ellipse cx="29.9" cy="25.2" rx="2" ry="2.3"/></g><path d="M19.9 32.3a4.6 4.6 0 0 0 8.2 0" fill="none" stroke="#EFF1EC" stroke-width="2.3" stroke-linecap="round"/></svg>
   </a>
+  <button id="languageButton" class="tool" type="button" aria-haspopup="dialog" aria-controls="languageDialog">한국어</button>
+  <dialog id="languageDialog" aria-labelledby="languageLabel">
+    <label id="languageLabel" for="languagePicker" data-message="language">언어</label>
+    <select id="languagePicker" autofocus><option value="auto">자동</option></select>
+    <button class="go" id="languageDone" type="button" data-message="done">돌아가기</button>
+  </dialog>
   <canvas id="gl"></canvas>
   <div id="weave"></div>
   <div id="flash"></div>
@@ -180,7 +211,7 @@ body{
   <div id="pat"></div>
 
   <div id="score">
-    <div id="scoreLab">나를 사랑해준 횟수 <span class="hh">♥</span></div>
+    <div id="scoreLab"><span data-message="score">나를 사랑해준 횟수</span> <span class="hh">♥</span></div>
     <div id="scoreNum">0</div>
     <div id="gain"></div>
   </div>
@@ -192,16 +223,16 @@ body{
     <div id="stage"><span id="stageName">&nbsp;</span><span id="stagePt"></span></div>
     <div id="ladder"></div>
     <button id="hold"><span class="fill"></span><span class="ticks"></span>
-      <span class="txt">꾹 누르고 있기</span></button>
+      <span class="txt" data-message="hold">꾹 누르고 있기</span></button>
   </div>
 
-  <button id="sndBtn" class="tool" aria-label="소리">🔊</button>
+  <button id="sndBtn" class="tool" aria-label="소리 끄기" data-label="mute">🔊</button>
 
   <div class="ov" id="ovStart">
-    <h1>스스로를<br>사랑하기 <span class="hh">♥</span></h1>
-    <button id="ouro" aria-label="시작"><span class="halo"></span></button>
-    <div id="ouroCap">시작</div>
-    <button id="rankBtn" aria-label="순위">
+    <h1><span data-message="top">스스로를</span><br><span data-message="bottom">사랑하기</span> <span class="hh">♥</span></h1>
+    <button id="ouro" aria-label="시작" data-label="start"><span class="halo"></span></button>
+    <div id="ouroCap" data-message="start">시작</div>
+    <button id="rankBtn" aria-label="순위" data-label="rank">
       <svg viewBox="0 0 120 46" aria-hidden="true">
         <g fill="#FFF4DC" stroke="#3A1430" stroke-width="2.1" stroke-linejoin="round">
           <path transform="translate(24,28.9) scale(1.15)"
@@ -217,27 +248,27 @@ body{
   </div>
 
   <div class="ov hide" id="ovRank">
-    <div id="rankLab">나를 사랑해준 횟수 <span class="hh">♥</span></div>
+    <div id="rankLab"><span data-message="score">나를 사랑해준 횟수</span> <span class="hh">♥</span></div>
     <ol id="rankAll" class="rank"></ol>
-    <div id="rankAllMsg"></div>
-    <button class="go" id="btnRankClose">닫기</button>
+    <div id="rankAllMsg" role="status"></div>
+    <button class="go" id="btnRankClose" data-message="close">닫기</button>
   </div>
 
   <div class="ov hide" id="ovEnd">
-    <div id="endLab">나를 사랑해준 횟수 <span class="hh">♥</span></div>
+    <div id="endLab"><span data-message="score">나를 사랑해준 횟수</span> <span class="hh">♥</span></div>
     <div id="endScore">0</div>
     <div id="rankBox">
       <div id="rankForm">
-        <input id="nameIn" maxlength="8" placeholder="이름" autocomplete="off">
-        <button id="btnSubmit">등록</button>
+        <input id="nameIn" maxlength="8" placeholder="이름" aria-label="이름" data-label="name" autocomplete="off">
+        <button id="btnSubmit" data-message="submit">등록</button>
       </div>
       <ol id="rankList" class="rank"></ol>
-      <div id="rankMsg"></div>
+      <div id="rankMsg" role="status"></div>
     </div>
-    <button class="go" id="btnRetry">다시 사랑하기</button>
+    <button class="go" id="btnRetry" data-message="again">다시 사랑하기</button>
   </div>
 
-  <div id="nogl">이 브라우저에서는 3D를 켤 수 없습니다.</div>
+  <div id="nogl" data-message="no3d">이 브라우저에서는 3D를 켤 수 없습니다.</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -302,6 +333,133 @@ const RANK={
   }
 };
 
+const SelfLoveLocale = (() => {
+  const tags = ['ko','en','ja','zh-Hans','zh-Hant'];
+  const names = ['한국어','English','日本語','简体中文','繁體中文'];
+  const storageKey = 'selflove.language';
+  const messages = {
+    title: ["스스로를 사랑하기", "Love Yourself", "自分を愛する", "爱自己", "愛自己"],
+    top: ["스스로를", "Love", "自分を", "爱", "愛"],
+    bottom: ["사랑하기", "Yourself", "愛する", "自己", "自己"],
+    language: ["언어", "Language", "言語", "语言", "語言"],
+    auto: ["자동", "Auto", "自動", "自动", "自動"],
+    done: ["돌아가기", "Go back", "戻る", "返回", "返回"],
+    arcade: ["혐규오락실로 돌아가기", "Return to Hyeomgyu Arcade", "ヒョムギュのゲーセンに戻る", "返回 Hyeomgyu 游戏厅", "回到 Hyeomgyu 電玩遊樂場"],
+    score: ["나를 사랑해준 횟수", "Times I showed myself love", "自分を愛した回数", "爱过自己的次数", "愛過自己的次數"],
+    hold: ["꾹 누르고 있기", "Press and hold", "長押しする", "长按不放", "按住不放"],
+    start: ["시작", "Start", "スタート", "开始", "開始"],
+    rank: ["순위", "Leaderboard", "ランキング", "排行榜", "排行榜"],
+    close: ["닫기", "Close", "閉じる", "关闭", "關閉"],
+    name: ["이름", "Name", "名前", "名字", "名字"],
+    submit: ["등록", "Submit", "登録", "提交", "送出"],
+    again: ["다시 사랑하기", "Love myself again", "もう一度、自分を愛する", "再爱自己一次", "再愛自己一次"],
+    mute: ["소리 끄기", "Mute sound", "音を消す", "静音", "靜音"],
+    unmute: ["소리 켜기", "Unmute sound", "音を出す", "开启声音", "開啟聲音"],
+    no3d: ["이 브라우저에서는 3D를 켤 수 없습니다.", "This browser couldn’t start the 3D view.", "このブラウザでは3D画面を表示できません。", "此浏览器无法显示3D画面。", "此瀏覽器無法顯示3D畫面。"],
+    chest: ["가슴에 손 얹기", "Lay a hand on my chest", "胸に手を当てる", "把手放在胸口", "把手放在胸口"],
+    pat: ["머리 쓰다듬기", "Pat my head", "頭をなでる", "摸摸自己的头", "摸摸自己的頭"],
+    cheeks: ["볼 감싸기", "Cup my cheeks", "両手で頬を包む", "双手捧住脸颊", "雙手捧住臉頰"],
+    hug: ["스스로 안기", "Hug myself", "自分を抱きしめる", "抱抱自己", "抱抱自己"],
+    mirror: ["거울 보기", "Look in the mirror", "鏡を見る", "照镜子", "照鏡子"],
+    kiss: ["손등에 입맞춤", "Kiss the back of my hand", "手の甲にキスする", "亲吻自己的手背", "親吻自己的手背"],
+    worthy: ["나는 있는 그대로 소중하다", "I matter just as I am.", "私はありのままで大切な存在だ。", "我本来的样子就很珍贵。", "我本來的樣子就很珍貴。"],
+    doingWell: ["나는 충분히 잘하고 있다", "I’m doing well enough.", "私はちゃんとやれている。", "我已经做得够好了。", "我已經做得夠好了。"],
+    care: ["나는 나를 아끼고 돌본다", "I cherish and care for myself.", "私は自分をいたわり、大切にする。", "我珍惜自己，也照顾自己。", "我珍惜自己，也照顧自己。"],
+    bestToday: ["나는 오늘도 최선을 다했다", "I did my best today.", "今日も私は精いっぱいやった。", "今天我也尽力了。", "今天我也盡力了。"],
+    friend: ["나는 나의 가장 좋은 친구다", "I’m my own best friend.", "私は自分のいちばんの友達だ。", "我是自己最好的朋友。", "我是自己最好的朋友。"],
+    enough: ["나는 지금 이대로 충분하다", "I am enough as I am.", "今の私は、このままで十分だ。", "现在的我就已经足够好了。", "現在的我就已經足夠好了。"],
+    feelings: ["나는 내 마음을 존중한다", "I respect my feelings.", "私は自分の気持ちを尊重する。", "我尊重自己的感受。", "我尊重自己的感受。"],
+    love: ["나는 나를 사랑한다", "I love myself.", "私は自分を愛している。", "我爱自己。", "我愛自己。"],
+    growing: ["나는 날마다 모든 면에서 점점 더 좋아지고 있다", "Every day, in every way, I’m getting better.", "私は毎日、いろいろな面で少しずつよくなっている。", "每一天，我都在各个方面慢慢变好。", "每一天，我都在各方面慢慢變好。"],
+    beauty: ["나는 내 모습 그대로 아름답다", "I’m beautiful just as I am.", "私はありのままの姿で美しい。", "我本来的样子就很美。", "我本來的樣子就很美。"],
+    happiness: ["나는 행복해질 자격이 있다", "I deserve to be happy.", "私には幸せになる資格がある。", "我值得拥有幸福。", "我值得擁有幸福。"],
+    unique: ["나는 세상에 하나뿐인 존재다", "There’s only one me in the world.", "世界に私はひとりしかいない。", "世界上只有一个我。", "世界上只有一個我。"],
+    accept: ["나는 나를 온전히 받아들인다", "I accept every part of myself.", "私は自分のすべてを受け入れる。", "我接纳自己的全部。", "我接納自己的全部。"],
+    ownLife: ["나는 내 삶의 주인이다", "My life is mine to lead.", "私の人生は私のものだ。", "我的人生由我做主。", "我的人生由我作主。"],
+    shine: ["나는 빛나는 사람이다", "I shine in my own way.", "私は輝いている。", "我是一个会发光的人。", "我是一個會發光的人。"],
+    fullOfLove: ["나는 사랑으로 가득 차 있다", "I’m full of love.", "私は愛で満ちている。", "我的心中充满了爱。", "我的心中充滿了愛。"],
+    proud: ["나는 내가 자랑스럽다", "I’m proud of myself.", "私は自分を誇りに思う。", "我为自己感到骄傲。", "我為自己感到驕傲。"],
+    loading: ["불러오는 중", "Loading scores…", "読み込み中…", "正在加载成绩…", "正在載入成績…"],
+    loadError: ["순위를 불러오지 못했습니다.", "Couldn’t load the leaderboard.", "ランキングを読み込めませんでした。", "未能加载排行榜。", "無法載入排行榜。"],
+    empty: ["아직 기록이 없습니다", "No scores yet", "まだ記録がありません", "还没有成绩", "還沒有成績"],
+    enterName: ["이름을 적어주세요.", "Enter your name.", "名前を入力してください。", "请输入名字。", "請輸入名字。"],
+    sending: ["등록 중", "Submitting…", "送信中…", "正在提交…", "正在送出…"],
+    sent: ["등록됨", "Submitted", "登録済み", "已提交", "已送出"],
+    place: ["{n}위", "Rank {n}", "{n}位", "第{n}名", "第{n}名"],
+    sendError: ["등록에 실패했습니다.", "Couldn’t submit your score.", "スコアを登録できませんでした。", "未能提交成绩。", "無法送出成績。"]
+  };
+  const opener = document.getElementById('languageButton');
+  const picker = document.getElementById('languagePicker');
+  const nameInput = document.getElementById('nameIn');
+  for (const [i,tag] of tags.entries()) {
+    const option = new Option(names[i],tag);
+    option.lang = tag;
+    picker.add(option);
+  }
+  let preference = 'auto', column = -1;
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (tags.includes(saved)) preference = saved;
+  } catch {}
+  function browserLanguage() {
+    for (const tag of [...(navigator.languages || []), navigator.language || '']) {
+      const [base,...parts] = tag.toLowerCase().split(/[-_]/);
+      if (base === 'zh') {
+        if (parts.includes('hans')) return 'zh-Hans';
+        return parts.some(p => ['hant','tw','hk','mo'].includes(p)) ? 'zh-Hant' : 'zh-Hans';
+      }
+      if (tags.includes(base)) return base;
+    }
+    return 'ko';
+  }
+  function text(key,n) {
+    const value = messages[key][column];
+    return n == null ? value : value.replace('{n}',n);
+  }
+  function set(node,key,n) {
+    if (key) node.dataset.message = key;
+    else delete node.dataset.message;
+    if (n == null) delete node.dataset.number;
+    else node.dataset.number = n;
+    node.textContent = key ? text(key,n) : '';
+  }
+  function refresh() {
+    const detected = browserLanguage();
+    const tag = preference === 'auto' ? detected : preference;
+    const next = tags.indexOf(tag);
+    if (column !== next) {
+      column = next;
+      document.documentElement.lang = tag;
+      document.title = text('title');
+      for (const node of document.querySelectorAll('[data-message]')) node.textContent = text(node.dataset.message,node.dataset.number);
+      for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label',text(node.dataset.label));
+      nameInput.placeholder = text('name');
+      opener.textContent = names[column];
+      opener.setAttribute('aria-label',text('language') + ' · ' + names[column]);
+    }
+    picker.options[0].text = text('auto') + ' · ' + names[tags.indexOf(detected)];
+    picker.value = preference;
+  }
+  picker.addEventListener('change',() => {
+    preference = picker.value;
+    try {
+      if (preference === 'auto') localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey,preference);
+    } catch {}
+    refresh();
+  });
+  window.addEventListener('languagechange',refresh);
+  window.addEventListener('storage',e => {
+    if (e.key !== storageKey && e.key !== null) return;
+    preference = tags.includes(e.newValue) ? e.newValue : 'auto';
+    refresh();
+  });
+  refresh();
+  return {text,set};
+})();
+
+const languageDialog=document.getElementById("languageDialog");
+
 /* ══════════ 밸런스 ══════════
    얼굴은 기본으로 나를 쳐다본다. 가끔 뒤로 돌아설 때만 나를 사랑할 수 있다.
    돌아서는 척(peek)과 돌아보는 척(fake)이 섞인다. 진짜로 돌아볼 때만 예비동작이 붙는다.
@@ -324,24 +482,18 @@ const VIEW={ headScale:1.32, headY:2.35, youScale:0.58, youY:-0.50, youTurn:0.12
 
 /* ══════════ 단계 ══════════ */
 const TIERS=[
-  {at:0.6, name:"가슴에 손 얹기", pt:1,  pose:"chest",  cat:"body"},
-  {at:1.3, name:"머리 쓰다듬기",  pt:2,  pose:"pat",    cat:"body"},
-  {at:2.1, name:"볼 감싸기",      pt:3,  pose:"cheeks", cat:"body"},
-  {at:3.0, name:"스스로 안기",    pt:5,  pose:"hug",    cat:"body"},
-  {at:4.1, name:"거울 보기",      pt:8,  pose:"mirror", cat:"accept"},
-  {at:5.4, name:"손등에 입맞춤",  pt:14, pose:"kiss",   cat:"accept"}
+  {at:0.6, pt:1,  pose:"chest",  cat:"body"},
+  {at:1.3, pt:2,  pose:"pat",    cat:"body"},
+  {at:2.1, pt:3,  pose:"cheeks", cat:"body"},
+  {at:3.0, pt:5,  pose:"hug",    cat:"body"},
+  {at:4.1, pt:8,  pose:"mirror", cat:"accept"},
+  {at:5.4, pt:14, pose:"kiss",   cat:"accept"}
 ];
 const MAXT=TIERS[TIERS.length-1].at;
 
 /* ══════════ 멘트 ══════════
    단계와 상관없이 17개 가운데 하나. 한 바퀴 다 나오기 전에는 같은 말이 다시 나오지 않는다. */
-const LINES=[
-  "나는 있는 그대로 소중하다","나는 충분히 잘하고 있다","나는 나를 아끼고 돌본다","나는 오늘도 최선을 다했다",
-  "나는 나의 가장 좋은 친구다","나는 지금 이대로 충분하다","나는 내 마음을 존중한다","나는 나를 사랑한다",
-  "나는 날마다 모든 면에서 점점 더 좋아지고 있다","나는 내 모습 그대로 아름답다","나는 행복해질 자격이 있다",
-  "나는 세상에 하나뿐인 존재다","나는 나를 온전히 받아들인다","나는 내 삶의 주인이다","나는 빛나는 사람이다",
-  "나는 사랑으로 가득 차 있다","나는 내가 자랑스럽다"
-];
+const LINES=["worthy", "doingWell", "care", "bestToday", "friend", "enough", "feelings", "love", "growing", "beauty", "happiness", "unique", "accept", "ownLife", "shine", "fullOfLove", "proud"];
 let lineBag=[],lastLine="";
 function pickLine(){
   if(!lineBag.length){
@@ -1030,6 +1182,7 @@ function drawPatience(){
   });
 }
 function newGame(){
+  holdSource=null;releaseOnResume=false;
   G={run:true,over:false,t:0,score:0,holding:false,prog:0,cd:0,tier:-1,hp:0,
      face:{mode:"front",yaw:0,t:0,wait:1.8+Math.random()*.8,fake:false,fakeAt:1,turn:P.turnDur,wind:P.windDur,coil:0,
            fakes:0,peeks:0,from:0,peekTo:1.5,peekHold:.15},
@@ -1066,7 +1219,7 @@ function buildLadder(){
 }
 function renderStage(){
   const i=G?G.tier:-1;
-  document.getElementById("stageName").innerHTML=i<0?"&nbsp;":TIERS[i].name;
+  SelfLoveLocale.set(document.getElementById("stageName"),i<0 ? null : TIERS[i].pose);
   document.getElementById("stagePt").textContent=i<0?"":"+"+TIERS[i].pt;
   document.querySelectorAll("#ladder div").forEach((d,k)=>d.classList.toggle("on",k<=i));
   document.getElementById("hold").classList.toggle("top",i===TIERS.length-1);
@@ -1074,9 +1227,11 @@ function renderStage(){
 
 /* ══════════ 입력 ══════════ */
 const holdBtn=document.getElementById("hold");
+let holdSource=null, releaseOnResume=false;
 function pressDown(e){
-  if(e)e.preventDefault(); ac();
-  if(!G||!G.run||G.holding||G.cd>0||G.gagT>0)return;
+  if(languageDialog.open || !G || !G.run || G.holding || G.cd>0 || G.gagT>0)return;
+  e.preventDefault(); ac();
+  holdSource=e.type==="keydown" ? "keyboard" : e.pointerId;
   G.holding=true;G.prog=0;G.tier=-1;setCount(0);
   setPose("ready");
   holdBtn.classList.add("down");
@@ -1085,7 +1240,10 @@ function pressDown(e){
 }
 function pressUp(e){
   if(!G||!G.holding)return;
-  if(e&&e.cancelable)e.preventDefault();
+  const source=e.type==="keyup" ? "keyboard" : e.pointerId;
+  if(source!==holdSource)return;
+  if(languageDialog.open){releaseOnResume=true;return;}
+  if(e.cancelable)e.preventDefault();
   bank();
 }
 function bank(){
@@ -1103,29 +1261,39 @@ function bank(){
 }
 function release(){
   if(!G)return;
+  holdSource=null;releaseOnResume=false;
   G.holding=false;G.prog=0;G.tier=-1;
   holdBtn.classList.remove("down");
   holdBtn.querySelector(".fill").style.width="0%";
   document.getElementById("say").classList.remove("on");
   setPose(G.shame?"shame":"idle"); renderStage();
 }
-holdBtn.addEventListener("mousedown",pressDown);
-holdBtn.addEventListener("touchstart",pressDown,{passive:false});
-window.addEventListener("mouseup",pressUp);
-window.addEventListener("touchend",pressUp,{passive:false});
-window.addEventListener("touchcancel",pressUp,{passive:false});
+holdBtn.addEventListener("pointerdown",e=>{
+  if(e.button!==0)return;
+  pressDown(e);
+  if(holdSource===e.pointerId)holdBtn.setPointerCapture(e.pointerId);
+});
+window.addEventListener("pointerup",pressUp);
+window.addEventListener("pointercancel",pressUp);
 window.addEventListener("keydown",e=>{
-  if(e.code==="Space"&&!e.repeat&&document.activeElement!==document.getElementById("nameIn")){
-    e.preventDefault();pressDown();}});
-window.addEventListener("keyup",e=>{
-  if(e.code==="Space"&&document.activeElement!==document.getElementById("nameIn")){
-    e.preventDefault();pressUp();}});
+  if(e.code!=="Space"||e.repeat||languageDialog.open)return;
+  const control=e.target.closest?.("a,button,input,select");
+  if(!control||control===holdBtn)pressDown(e);
+});
+window.addEventListener("keyup",e=>{if(e.code==="Space")pressUp(e);});
+document.getElementById("languageButton").addEventListener("click",()=>languageDialog.showModal());
+document.getElementById("languageDone").addEventListener("click",()=>languageDialog.close());
+languageDialog.addEventListener("close",()=>{
+  last=0;
+  if(releaseOnResume && G?.holding)bank();
+  if(G?.run)holdBtn.focus({preventScroll:true});
+});
 
 function enterTier(i){
   G.tier=i;const T=TIERS[i];
   setPose(T.pose);SFX.tier(i);
   const s=document.getElementById("say");
-  s.textContent=pickLine();
+  SelfLoveLocale.set(s,pickLine());
   s.classList.remove("side-l","side-r");
   s.classList.add(Math.random()<.5?"side-l":"side-r");
   s.classList.add("on");
@@ -1159,6 +1327,7 @@ function caught(){
 let last=0;
 function loop(ts){
   requestAnimationFrame(loop);
+  if(languageDialog.open){last=0;return;}
   if(!last)last=ts;
   let dt=(ts-last)/1000;last=ts;
   if(dt>.1)dt=.1;
@@ -1197,6 +1366,10 @@ function loop(ts){
   }
   if(G.pukeT>0){G.pukeT-=dt;G.pukeE=(G.pukeE||0)+dt;}
   if(G.shockT>0){G.shockT-=dt; if(G.shockT<=0)setPose(G.shame?"shame":"idle");}
+  if(G.endDelay>0){
+    G.endDelay-=dt;
+    if(G.endDelay<=0){if(G.pukeT>0)SFX.quiet();openEnd();}
+  }
   render(dt);
 }
 let cntNow=0;
@@ -1321,31 +1494,43 @@ function endGame(vomit){
   document.getElementById("hold").classList.remove("cool");
   if(vomit){
     G.pukeT=999;SFX.puke();G.cry=1;
-    setTimeout(()=>{SFX.quiet();openEnd();},2600);
-  }else{SFX.quiet();setTimeout(openEnd,520);}
+    G.endDelay=2.6;
+  }else{SFX.quiet();G.endDelay=.52;}
 }
 let lastName=store("selflove_name");
 function openEnd(){
   document.getElementById("ovEnd").classList.remove("hide");
   const b=document.getElementById("btnSubmit"),i=document.getElementById("nameIn");
-  b.disabled=false;b.textContent="등록";i.disabled=false;i.value=lastName;
-  document.getElementById("rankMsg").textContent="";
-  fillRank("rankList","rankMsg",null);
+  b.disabled=false;SelfLoveLocale.set(b,"submit");i.disabled=false;i.value=lastName;
+  SelfLoveLocale.set(document.getElementById("rankMsg"),null);
+  fillRank("rankList",null);
 }
-async function fillRank(listId,msgId,mine){
-  const ul=document.getElementById(listId), msg=document.getElementById(msgId);
-  ul.innerHTML="<li><span class='w'>불러오는 중</span></li>";
-  if(msg)msg.textContent="";
+const rankLoads=new WeakMap();
+function rankNotice(ul,key){
+  const li=document.createElement("li"),label=document.createElement("span");
+  label.className="w";
+  SelfLoveLocale.set(label,key);
+  li.append(label);
+  ul.replaceChildren(li);
+}
+async function fillRank(listId,msgId){
+  const ul=document.getElementById(listId),msg=msgId && document.getElementById(msgId);
+  const load=Symbol();
+  rankLoads.set(ul,load);
+  rankNotice(ul,"loading");
+  if(msg)SelfLoveLocale.set(msg,null);
   try{
-    drawRank(ul,await RANK.top(),mine);
+    const rows=await RANK.top();
+    if(rankLoads.get(ul)===load)drawRank(ul,rows,null);
   }catch(e){
-    ul.innerHTML="";
-    if(msg)msg.textContent="순위를 불러오지 못했습니다.";
+    if(rankLoads.get(ul)!==load)return;
+    if(msg){ul.replaceChildren();SelfLoveLocale.set(msg,"loadError");}
+    else rankNotice(ul,"loadError");
   }
 }
 function drawRank(ul,rows,mine){
-  ul.innerHTML="";
-  if(!rows||!rows.length){ul.innerHTML="<li><span class='w'>아직 기록이 없습니다</span></li>";return;}
+  if(!rows||!rows.length){rankNotice(ul,"empty");return;}
+  ul.replaceChildren();
   rows.forEach((r,i)=>{
     const li=document.createElement("li");
     if(mine&&r.n===mine.name&&Number(r.d)===Number(mine.score)&&!ul.querySelector(".mine"))
@@ -1359,27 +1544,30 @@ function drawRank(ul,rows,mine){
 document.getElementById("btnSubmit").addEventListener("click",async()=>{
   const inp=document.getElementById("nameIn"),btn=document.getElementById("btnSubmit"),
         msg=document.getElementById("rankMsg"),ul=document.getElementById("rankList");
-  const name=inp.value.trim();
-  if(!name){inp.focus();msg.textContent="이름을 적어주세요.";return;}
+  const name=inp.value.trim(),round=G;
+  if(!name){inp.focus();SelfLoveLocale.set(msg,"enterName");return;}
   lastName=name; store("selflove_name",name);
-  btn.disabled=true;btn.textContent="등록 중";msg.textContent="";
+  btn.disabled=true;SelfLoveLocale.set(btn,"sending");SelfLoveLocale.set(msg,null);
   try{
-    const rows=await RANK.submit(name,G.score,G.t);
+    const rows=await RANK.submit(name,round.score,round.t);
+    if(G!==round)return;
+    rankLoads.delete(ul);
     drawRank(ul,rows,{name,score:G.score});
     let at=-1;
     for(let i=0;i<rows.length;i++)
       if(rows[i].n===name&&Number(rows[i].d)===G.score){at=i;break;}
-    inp.disabled=true;btn.textContent="등록됨";
-    msg.textContent=at>=0?(at+1)+"위":"";
+    inp.disabled=true;SelfLoveLocale.set(btn,"sent");
+    SelfLoveLocale.set(msg,at>=0?"place":null,at>=0?at+1:null);
   }catch(e){
-    btn.disabled=false;btn.textContent="등록";msg.textContent="등록에 실패했습니다.";
+    if(G!==round)return;
+    btn.disabled=false;SelfLoveLocale.set(btn,"submit");SelfLoveLocale.set(msg,"sendError");
   }
 });
 
 document.getElementById("rankBtn").addEventListener("click",()=>{
   ac();
   document.getElementById("ovRank").classList.remove("hide");
-  fillRank("rankAll","rankAllMsg",null);
+  fillRank("rankAll","rankAllMsg");
 });
 document.getElementById("btnRankClose").addEventListener("click",()=>{
   document.getElementById("ovRank").classList.add("hide");
@@ -1387,6 +1575,8 @@ document.getElementById("btnRankClose").addEventListener("click",()=>{
 
 document.getElementById("sndBtn").addEventListener("click",e=>{
   sndOn=!sndOn;e.currentTarget.textContent=sndOn?"🔊":"🔇";
+  e.currentTarget.dataset.label=sndOn?"mute":"unmute";
+  e.currentTarget.setAttribute("aria-label",SelfLoveLocale.text(e.currentTarget.dataset.label));
   if(sndOn){ac();SFX.tick();}});
 
 // 오락실 링크에 초점이 있을 때 스페이스 키로 게임을 누르지 않는다.
