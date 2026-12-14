@@ -60,6 +60,9 @@ body{
   font-size:17px;line-height:1.3;color:var(--dk);background:var(--cr);
   border-radius:14px 4px 16px 6px;padding:8px 13px;box-shadow:3px 3px 0 var(--vi);
   word-break:keep-all;opacity:0;transition:opacity .14s;pointer-events:none}
+@media(max-height:660px),(max-width:360px){
+  #say{font-size:14px;line-height:1.2;max-width:76%;padding:6px 9px}
+}
 #say.on{opacity:1}
 #say.pop{animation:pop .24s}
 @keyframes pop{0%{transform:translateY(-100%) scale(.82)}58%{transform:translateY(-100%) scale(1.07)}100%{transform:translateY(-100%) scale(1)}}
@@ -80,19 +83,24 @@ body{
 #stage{display:flex;align-items:baseline;gap:8px;height:26px}
 #stageName{font-size:18px;color:var(--dk)}
 #stagePt{font-size:20px;color:var(--vi)}
-#ladder{display:flex;gap:4px;height:7px;margin:4px 0 10px}
-#ladder div{flex:1 1 auto;border-radius:2px;background:rgba(58,20,48,.25);transition:background .12s}
-#ladder div.on{background:var(--cr)}
-#ladder div.top.on{background:var(--vi)}
+#stage{margin-bottom:10px}
 #hold{width:100%;height:76px;border:none;border-radius:6px 14px 6px 12px;background:var(--cr);color:var(--dk);
-  font-family:'Song Myung',serif;font-size:24px;position:relative;overflow:hidden;cursor:pointer;
-  box-shadow:4px 5px 0 var(--bl);transition:opacity .14s}
+  font-family:'Song Myung',serif;font-size:24px;position:relative;overflow:hidden;cursor:pointer;touch-action:none;-webkit-touch-callout:none;
+  box-shadow:0 7px 0 var(--bl),inset 0 -4px 0 #eabb9c,inset 0 3px 0 #fffdf5;
+  transition:transform .15s cubic-bezier(.18,1.85,.42,1),opacity .14s,box-shadow .09s}
 #hold.cool{opacity:.55}
-#hold.down{transform:translate(3px,4px);box-shadow:1px 1px 0 var(--bl)}
+#hold.down{transform:translateY(6px) scale(.987,.971);box-shadow:0 2px 0 var(--bl),inset 0 4px 0 #eab99d;transition-duration:.042s}
+#hold .txt{display:inline-block}
+#hold.down .txt{transform:scale(.97)}
+#hold .fill:after{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:#fff1d4;box-shadow:0 0 9px #fff2d9}
+#hold:not(.down) .fill:after{display:none}
+#stagePt.beat{animation:beat .23s ease-out}
+@keyframes beat{0%{transform:scale(.92)}26%{transform:scale(1.37)}100%{transform:scale(1)}}
+#stagePt{transform-origin:left bottom}
+#hud{transition:opacity .2s}
+#hud.finished{pointer-events:none;opacity:0}
 #hold .fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,#F6A1B6,#B85A8E 60%,#7D3B9C);z-index:0}
 #hold.top .fill{background:linear-gradient(90deg,#B85A8E,#3A2F7A)}
-#hold .ticks{position:absolute;inset:0;z-index:1}
-#hold .ticks i{position:absolute;top:0;bottom:0;width:2px;background:rgba(58,20,48,.22)}
 #hold .txt{position:relative;z-index:2;text-shadow:0 0 4px var(--cr),0 0 2px var(--cr)}
 #hold:focus-visible{outline:3px solid var(--vi);outline-offset:3px}
 
@@ -221,8 +229,7 @@ html:not(:lang(ko)) #say{word-break:normal}
 
   <div id="hud">
     <div id="stage"><span id="stageName">&nbsp;</span><span id="stagePt"></span></div>
-    <div id="ladder"></div>
-    <button id="hold"><span class="fill"></span><span class="ticks"></span>
+    <button id="hold"><span class="fill"></span>
       <span class="txt" data-message="hold">꾹 누르고 있기</span></button>
   </div>
 
@@ -356,12 +363,9 @@ const SelfLoveLocale = (() => {
     mute: ["소리 끄기", "Mute sound", "音を消す", "静音", "靜音"],
     unmute: ["소리 켜기", "Unmute sound", "音を出す", "开启声音", "開啟聲音"],
     no3d: ["이 브라우저에서는 3D를 켤 수 없습니다.", "This browser couldn’t start the 3D view.", "このブラウザでは3D画面を表示できません。", "此浏览器无法显示3D画面。", "此瀏覽器無法顯示3D畫面。"],
-    chest: ["가슴에 손 얹기", "Lay a hand on my chest", "胸に手を当てる", "把手放在胸口", "把手放在胸口"],
-    pat: ["머리 쓰다듬기", "Pat my head", "頭をなでる", "摸摸自己的头", "摸摸自己的頭"],
-    cheeks: ["볼 감싸기", "Cup my cheeks", "両手で頬を包む", "双手捧住脸颊", "雙手捧住臉頰"],
-    hug: ["스스로 안기", "Hug myself", "自分を抱きしめる", "抱抱自己", "抱抱自己"],
-    mirror: ["거울 보기", "Look in the mirror", "鏡を見る", "照镜子", "照鏡子"],
-    kiss: ["손등에 입맞춤", "Kiss the back of my hand", "手の甲にキスする", "亲吻自己的手背", "親吻自己的手背"],
+    hug: ["스스로 껴안기", "Hug myself", "自分を抱きしめる", "抱抱自己", "抱抱自己"],
+    scold: ["떼잉~ 나는 쓰레기야.", "Tsk. I’m trash.", "ちぇっ、俺なんかクズだ。", "啧，我就是个废物。", "嘖，我就是個廢物。"],
+    protest: ["전 쓰레기라니까요!", "I’m trash, I swear!", "俺はクズですってば！", "我真的是个废物！", "我真的是個廢物！"],
     worthy: ["나는 있는 그대로 소중하다", "I matter just as I am.", "私はありのままで大切な存在だ。", "我本来的样子就很珍贵。", "我本來的樣子就很珍貴。"],
     doingWell: ["나는 충분히 잘하고 있다", "I’m doing well enough.", "私はちゃんとやれている。", "我已经做得够好了。", "我已經做得夠好了。"],
     care: ["나는 나를 아끼고 돌본다", "I cherish and care for myself.", "私は自分をいたわり、大切にする。", "我珍惜自己，也照顾自己。", "我珍惜自己，也照顧自己。"],
@@ -473,35 +477,39 @@ const P={
   fakeBack:0.15, fakeBackMax:0.55,                // 돌아보는 척
   fakeAway:0.15, fakeAwayMax:0.40,                // 돌아서는 척
   rampTime:90,
-  catchAngle:0.62, patience:5, topCost:2, cooldown:0.45,
+  catchAngle:0.62, patience:5, topCost:2,
   gagLock:1.55,                                   // 헛구역질 동안은 아예 못 누른다
   wasteLimit:2,                                   // 돌아선 틈을 연속으로 이만큼 흘리면 노려보다 후려친다
   stareHold:1.0                                   // 노려보다가 카운트다운이 시작되기까지
 };
-const VIEW={ headScale:1.32, headY:2.35, youScale:0.58, youY:-0.50, youTurn:0.12, camX:0.75 };
 
-/* ══════════ 단계 ══════════ */
-const TIERS=[
-  {at:0.6, pt:1,  pose:"chest",  cat:"body"},
-  {at:1.3, pt:2,  pose:"pat",    cat:"body"},
-  {at:2.1, pt:3,  pose:"cheeks", cat:"body"},
-  {at:3.0, pt:5,  pose:"hug",    cat:"body"},
-  {at:4.1, pt:8,  pose:"mirror", cat:"accept"},
-  {at:5.4, pt:14, pose:"kiss",   cat:"accept"}
-];
-const MAXT=TIERS[TIERS.length-1].at;
+/* 포옹은 한 동작. 시간으로만 득점하며 기존 시작점과 만점, 들킴 비용은 유지한다. */
+const MIN_HUG=.60, MAXT=5.4, CLOSED=4.05;
+function hugValue(sec){
+  if(sec+1e-8<MIN_HUG)return 0;
+  if(sec+1e-8>=MAXT)return 14;
+  const d=sec-MIN_HUG;
+  return Math.min(13,1+Math.floor(d*(1.41+.057*d*d)));
+}
+// 꼭 안은 뒤 손바닥이 닿는 시간. 살짝 쉬고 두 번씩 토닥인다.
+const FIRST_PAT=CLOSED+.06, PAIR=1.34, AGAIN=.32;
 
 /* ══════════ 멘트 ══════════
-   단계와 상관없이 17개 가운데 하나. 한 바퀴 다 나오기 전에는 같은 말이 다시 나오지 않는다. */
+   17개 가운데 하나. 한 바퀴 다 나오기 전에는 같은 말이 다시 나오지 않는다. */
 const LINES=["worthy", "doingWell", "care", "bestToday", "friend", "enough", "feelings", "love", "growing", "beauty", "happiness", "unique", "accept", "ownLife", "shine", "fullOfLove", "proud"];
 let lineBag=[],lastLine="";
-function pickLine(){
+function pickLine(prefer){
   if(!lineBag.length){
     lineBag=LINES.slice();
     for(let i=lineBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=lineBag[i];lineBag[i]=lineBag[j];lineBag[j]=t;}
     if(lineBag[lineBag.length-1]===lastLine){const t=lineBag[0];lineBag[0]=lineBag[lineBag.length-1];lineBag[lineBag.length-1]=t;}
   }
-  lastLine=lineBag.pop();
+  // 아직 안 뽑힌 문구라면 온몸이 가려지는 때를 위해 한 번 아껴 둔다.
+  if(!prefer && lineBag.length>1 && lineBag[lineBag.length-1]==="beauty"){
+    const k=lineBag.length-1;[lineBag[0],lineBag[k]]=[lineBag[k],lineBag[0]];
+  }
+  const at=lineBag.indexOf(prefer);
+  lastLine=at<0?lineBag.pop():lineBag.splice(at,1)[0];
   return lastLine;
 }
 
@@ -631,13 +639,13 @@ function slide(at,f0,f1,dur,vol){
 }
 
 /* 모든 소리는 압축기를 한 번 거쳐 나간다 — 겹쳐도 찢어지지 않고 타격이 단단해진다 */
-let OUT=null;
+let OUT=null,master=null;
 function out(){
   const c=ac();if(!c)return null;
   if(!OUT){
     const comp=c.createDynamicsCompressor();
     comp.threshold.value=-16;comp.knee.value=10;comp.ratio.value=4;comp.attack.value=.003;comp.release.value=.2;
-    const g=c.createGain();g.gain.value=1.25;comp.connect(g);g.connect(c.destination);OUT=comp;
+    const g=c.createGain();g.gain.value=1.25;comp.connect(g);g.connect(c.destination);OUT=comp;master=g;
   }
   return OUT;
 }
@@ -692,19 +700,6 @@ function whooshD(at,dur,vol,f0,f1){
   [[0,1,1],[.05,.55,1.07],[.11,.32,1.14]].forEach(([d,v,m])=>nz(at+d,dur,vol*v,"bandpass",f0*m,f1*m,1.4,dur*.5));
   hum(at,dur*.9,vol*.55,72,54);
 }
-/* 유리 '팅' */
-function ting(at,f,vol,dur){
-  if(!sndOn)return;const c=ac();if(!c)return;
-  const t0=now()+at;
-  [[1,1],[2.76,.32],[5.4,.12]].forEach(([m,a])=>{
-    const o=c.createOscillator();o.type="sine";o.frequency.value=f*m;
-    const g=c.createGain();g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol*a,t0+.003);
-    g.gain.exponentialRampToValueAtTime(.0001,t0+Math.min(dur,dur/m*1.3));
-    o.connect(g);g.connect(out());o.start(t0);o.stop(t0+dur+.05);
-  });
-}
-/* 입술 '쪽' */
-function smack(at,vol){nz(at,.018,vol,"highpass",4500,3000,1,.001);pop(at+.004,1500,420,vol*.7,.06);nz(at+.01,.07,vol*.35,"bandpass",1800,900,2.5,.004);}
 /* 옷 구겨지는 소리 */
 function rustle(at,dur,vol){for(let i=0;i<14;i++)nz(at+Math.random()*dur,.025+Math.random()*.04,vol*(.5+Math.random()*.5),"bandpass",2600+Math.random()*2600,2000,1.8,.003);}
 /* 숨 — 들이쉬면 차오르고, 내쉬면 빠진다 */
@@ -713,18 +708,38 @@ function breath(at,dur,vol,inhale){nz(at,dur,vol,"bandpass",inhale?900:2200,inha
 function splat(at,vol){nz(at,.22,vol,"lowpass",1600,180,.9,.003);thump(at,120,45,.16,vol*.6);
   for(let i=0;i<5;i++)nz(at+.03+Math.random()*.2,.05,vol*.25,"bandpass",2400+Math.random()*1500,900,2.4,.003);}
 
-/* 단계마다 그 동작에서 몸이 내는 소리 */
-const BODY={
-  chest(){ thump(0,150,60,.16,.32); thump(.30,92,46,.13,.22); thump(.45,84,42,.12,.15); },                 // 툭 + 두근
-  pat(){ nz(0,.17,.11,"bandpass",1500,3800,1.2,.06); nz(.21,.17,.10,"bandpass",1400,3600,1.2,.06); thump(0,190,100,.07,.07); }, // 스윽 스윽
-  cheeks(){ thump(0,330,140,.15,.20); nz(0,.13,.10,"bandpass",1300,450,2,.006); },                          // 볼이 눌리는 '뭉'
-  hug(){ rustle(0,.34,.10); breath(.03,.36,.09,true); thump(.08,120,58,.12,.13); },                        // 옷 구겨짐 + 들숨
-  mirror(){ ting(0,1568,.13,1.1); ting(.015,2349,.05,.8); },                                               // 팅
-  kiss(){ smack(0,.24); }                                                                                   // 쪽
-};
+function pulse(ms){
+  if(!sndOn || holdSource==="keyboard" || !navigator.vibrate)return;
+  try{navigator.vibrate(ms);}catch{}
+}
 const SFX={
-  tier(i){ (BODY[TIERS[i].pose]||BODY.chest)(); },
-  bank(){ thump(0,112,38,.36,.42); crack(0,.05,1900); },                                    // 묵직한 '쿵'
+  steps(){
+    for(let j=0;j<11;j++)thump(j*.064,97+(j%4)*22,54,.10,.078);
+    rustle(0,.58,.062);
+  },
+  jeer(){
+    // 어긋난 웃음과 긴 우우 소리. 짧은 음절로 나누어 뒤늦게 음소거해도 오래 남지 않는다.
+    for(let i=0;i<3;i++){
+      const f=[139,217,281][i];
+      for(let j=0;j<3;j++){
+        const a=.116*i+j*(.164+.022*i);
+        throat(a,f*(1.31-.07*j),f*(.82-.049*j),.133,.049,[[724,6,1],[1260,8,.49],[2400,7,.24]],12);
+        nz(a,.085,.028,"bandpass",2400,1000,1.7,.006);
+      }
+    }
+    throat(.041,155,116,.80,.11,[[353,7,1],[699,7,.62],[2300,9,.1]],10);
+    throat(.121,276,181,.76,.063,[[403,7,1],[712,8,.62]],13);
+  },
+  strip(){rustle(0,.14,.12);whooshD(.016,.29,.087,1250,340);crack(0,.09,2200);},
+  down(){thump(0,248,92,.078,.18);nz(0,.035,.073,"highpass",3300,1700,1,.001);},
+  bonk(hard){pop(0,hard?645:490,144,.105,.091);thump(.003,210,106,.079,.11);},
+  heart(n){thump(0,154+6*n,74,.10,.095);thump(.117,114,69,.085,.055);},
+  hug(){rustle(0,.19,.067);breath(.01,.4,.068,true);thump(0,188,52,.23,.32);nz(.003,.058,.12,"bandpass",1720,380,1.3,.001);},
+  loop(){rustle(0,.31,.05);hum(0,.28,.04,125,190);},
+  pat(){thump(0,178,94,.095,.14);nz(0,.068,.065,"bandpass",1450,620,1,.005);},
+  unwind(dur){whooshD(0,dur,.055,1850,370);rustle(0,dur,.046);},
+  sole(){thump(0,155,58,.105,.16);crack(0,.045,1050);},
+  bank(n){ thump(0,142,42,.21,.20+n*.012);crack(0,.056,1900);pop(.018,330+n*28,473+n*34,.052,.085); },                                    // 묵직한 '쿵'
   /* 진짜로 돌기 직전 — 목이 뚜둑 꺾이며 살이 비틀린다 */
   wind(){ crack(0,.22,2700); crack(.075,.17,2200); creak(.10,.36,.12,74); thump(.02,95,52,.16,.12); },
   /* 도는 동안 — 페이크든 진짜든 같은 소리. 진짜는 그 앞에 '뚜둑'이 붙는다 */
@@ -804,31 +819,34 @@ function buildBacon(){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.outputEncoding=THREE.sRGBEncoding;
   const col=h=>new THREE.Color(h).convertSRGBToLinear();
-  function taperTube(nPts,radial,radiusFn){
+  function taperTube(nPts,radial,radiusFn,outside=false){
     const geo=new THREE.BufferGeometry();
     const vc=nPts*radial+2;
     const pos=new Float32Array(vc*3),nor=new Float32Array(vc*3),idx=[];
+    const cos=[],sin=[];
+    for(let j=0;j<radial;j++){cos.push(Math.cos(j*PI*2/radial));sin.push(Math.sin(j*PI*2/radial));}
     for(let i=0;i<nPts-1;i++)for(let j=0;j<radial;j++){
       const a=i*radial+j,b=i*radial+(j+1)%radial,c=(i+1)*radial+j,d=(i+1)*radial+(j+1)%radial;
       idx.push(a,c,b,b,c,d);
     }
     const s=nPts*radial,e=s+1;
     for(let j=0;j<radial;j++){idx.push(s,j,(j+1)%radial);idx.push(e,(nPts-1)*radial+(j+1)%radial,(nPts-1)*radial+j);}
+    if(outside)for(let i=0;i<idx.length;i+=3){const a=idx[i];idx[i]=idx[i+1];idx[i+1]=a;}
     geo.setIndex(idx);
     geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
     geo.setAttribute("normal",new THREE.BufferAttribute(nor,3));
     const T=new THREE.Vector3(),N=new THREE.Vector3(),B=new THREE.Vector3(),up=new THREE.Vector3(),V=new THREE.Vector3();
     geo.update=function(pts){
-      let prevN=null;
+      const prevN=V;
       for(let i=0;i<nPts;i++){
         const p=pts[i],q=pts[Math.min(nPts-1,i+1)],o=pts[Math.max(0,i-1)];
         T.subVectors(q,o).normalize();
-        if(!prevN){up.set(0,0,1);if(Math.abs(T.dot(up))>.9)up.set(1,0,0);N.crossVectors(T,up).normalize();}
-        else{N.copy(prevN).sub(V.copy(T).multiplyScalar(prevN.dot(T))).normalize();}
-        B.crossVectors(T,N);prevN=N.clone();
+        if(!i){up.set(0,0,1);if(Math.abs(T.dot(up))>.9)up.set(1,0,0);N.crossVectors(T,up).normalize();}
+        else N.copy(prevN).addScaledVector(T,-prevN.dot(T)).normalize();
+        B.crossVectors(T,N);prevN.copy(N);
         const r=radiusFn(i/(nPts-1));
         for(let j=0;j<radial;j++){
-          const a=j/radial*Math.PI*2,cx=Math.cos(a),sy=Math.sin(a);
+          const cx=cos[j],sy=sin[j];
           const k=(i*radial+j)*3;
           const nx=N.x*cx+B.x*sy,ny=N.y*cx+B.y*sy,nz=N.z*cx+B.z*sy;
           pos[k]=p.x+nx*r;pos[k+1]=p.y+ny*r;pos[k+2]=p.z+nz*r;
@@ -857,7 +875,7 @@ function buildBacon(){
   function smearMat(pal,o){
     o=o||{};
     const U={uC0:{value:col(pal[0])},uC1:{value:col(pal[1])},uC2:{value:col(pal[2])},uC3:{value:col(pal[3])},
-      uTwist:{value:0},uDrag:{value:0},uFace:{value:o.face||0},uMouth:{value:0},uGreen:{value:0},uOp:{value:o.op||1},
+      uTwist:{value:0},uDrag:{value:0},uFace:{value:o.face||0},uMouth:{value:0},uJoy:{value:0},uGreen:{value:0},uOp:{value:o.op||1},
       uStreak:{value:o.streak||7},uSeed:{value:o.seed||0}};
     return new THREE.ShaderMaterial({uniforms:U,transparent:!!o.op,depthWrite:!o.op,
       vertexShader:`uniform float uTwist,uDrag;varying vec3 vP;varying vec3 vN;
@@ -865,7 +883,7 @@ function buildBacon(){
           p.xz=mat2(c,-s,s,c)*p.xz;p.x+=uDrag*(p.y+1.)*.22;
           vec3 n=normal;n.xz=mat2(c,-s,s,c)*n.xz;vP=position;vN=normalize(normalMatrix*n);
           gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-      fragmentShader:`uniform vec3 uC0,uC1,uC2,uC3;uniform float uFace,uMouth,uGreen,uOp,uStreak,uSeed;varying vec3 vP;varying vec3 vN;
+      fragmentShader:`uniform vec3 uC0,uC1,uC2,uC3;uniform float uFace,uMouth,uJoy,uGreen,uOp,uStreak,uSeed;varying vec3 vP;varying vec3 vN;
         ${NOISE}
         void main(){
           float ang=atan(vP.x,vP.z);
@@ -883,10 +901,15 @@ function buildBacon(){
             float fr=smoothstep(.1,.55,vP.z)*(1.-hm);
             vec2 q=vP.xy;
             float e=min(length((q-vec2(.33,.16))*vec2(1.,1.35)),length((q-vec2(-.33,.16))*vec2(1.,1.35)));
+            vec2 lid=vec2(abs(q.x)-.36,q.y-.13);
+            float closed=length(vec2(lid.x*.52,(lid.y-.058+2.4*lid.x*lid.x)*1.42));
+            e=mix(e,closed,uJoy);
             c=mix(c,vec3(.10,.03,.12),smoothstep(.17,.06,e)*fr*.9);
             c=mix(c,uC3,smoothstep(.26,.17,e)*fr*.35);
             float mh=.035+.26*uMouth,my=-.44-.06*uMouth;
-            float md=length((q-vec2(0.,my))/vec2(.24+.07*uMouth,mh));
+            my+=uJoy*(.045+.86*q.x*q.x);
+            float md=length((q-vec2(0.,my))/vec2(.24+.07*uMouth+.19*uJoy,mh+.055*uJoy));
+            c=mix(c,vec3(.99,.26,.23),uJoy*.55*fr*smoothstep(.24,.035,length(vec2(abs(q.x)-.55,q.y+.13))));
             float inM=smoothstep(1.,.9,md)*fr;
             vec3 mc=vec3(.16,.01,.05);
             float teeth=step(my+mh*.42,q.y)*step(.12,fract(q.x*11.))*step(.25,uMouth);
@@ -930,7 +953,7 @@ function buildBacon(){
    const Pt=Pb.map(p=>p.clone().setY(h));
    for(let i=0;i<4;i++){edge(Pb[i],Pb[(i+1)%4],cm,.016);edge(Pt[i],Pt[(i+1)%4],cm,.016);edge(Pb[i],Pt[i],cm,.016);
      edge(Pt[i].clone().add(new THREE.Vector3(.03,-.03,0)),Pt[(i+1)%4].clone().add(new THREE.Vector3(.03,-.03,0)),dm,.008);}
-   edge(new THREE.Vector3(-w,h*.62,d),new THREE.Vector3(w,h*.62,d),cm,.012);}
+   edge(new THREE.Vector3(-w,h*.62,-d),new THREE.Vector3(w,h*.62,-d),cm,.012);}
 
   /* ── 거대한 머리 ── */
   const bust=new THREE.Group();bust.position.set(-.5,0,-3.4);scene.add(bust);
@@ -983,37 +1006,403 @@ function buildBacon(){
   const suitM=smearMat(SUIT,{streak:5}),fleshM=smearMat(FLESH,{streak:9}),shoeM=smearMat(["#22183A","#3A2C5E","#0C0818","#7A6AA0"],{streak:8});
   const add=(par,geo,mat,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(sx!==undefined)m.scale.set(sx,sy,sz);par.add(m);return m;};
   const SPH=new THREE.SphereGeometry(1,28,20);
-  [-1,1].forEach(s=>{add(body,new THREE.CylinderGeometry(.09,.075,.86,16),suitM,.1*s,.47,0);add(body,SPH,shoeM,.1*s,.04,.05,.075,.05,.14);});
-  add(body,new THREE.CylinderGeometry(.25,.2,.72,20),suitM,0,1.2,0);
-  add(body,SPH,suitM,0,1.52,0,.25,.1,.16);
-  add(body,SPH,smearMat(WHITE,{streak:12}),0,1.38,.12,.08,.16,.06);
-  add(body,new THREE.BoxGeometry(.04,.22,.02),smearMat(["#C0182E","#FF4B5C","#6A0716","#FFB0B8"]),0,1.33,.18);
-  const kHead=new THREE.Group();kHead.position.y=1.56;body.add(kHead);
-  add(kHead,new THREE.CylinderGeometry(.055,.065,.12,12),fleshM,0,.04,0);
-  const kFaceM=smearMat(FLESH,{face:1,streak:10,seed:4});
-  add(kHead,SPH,kFaceM,0,.2,0,.12,.145,.125);
-  add(kHead,SPH,smearMat(["#2A1A2E","#5A3A5A","#120812","#8A6A8A"],{streak:12}),0,.27,-.02,.125,.1,.13);
-  function arm(s){
-    const sh=new THREE.Group();sh.position.set(.25*s,1.43,0);body.add(sh);
-    add(sh,SPH,suitM,0,0,0,.075,.075,.075);add(sh,new THREE.CylinderGeometry(.068,.06,.29,14),suitM,0,-.145,0);
-    const el=new THREE.Group();el.position.y=-.29;sh.add(el);
-    add(el,SPH,suitM,0,0,0,.06,.06,.06);add(el,new THREE.CylinderGeometry(.058,.048,.25,14),suitM,0,-.12,0);
-    const hd=new THREE.Group();hd.position.y=-.27;el.add(hd);add(hd,SPH,fleshM,0,-.04,0,.05,.075,.03);
-    return {sh,el,hd};
+  const core=new THREE.Group();body.add(core);
+  const shirtM=smearMat(WHITE,{streak:12});
+  const tieM=smearMat(["#B00925","#FA3046","#640C19","#FF8E91"]);
+  add(core,new THREE.CylinderGeometry(.258,.203,.72,24),suitM,0,1.2,0,1,1,.77);
+  add(core,SPH,suitM,0,1.51,0,.29,.11,.18);
+  add(core,SPH,suitM,0,.878,0,.205,.095,.15);
+  add(core,SPH,shirtM,0,1.435,.166,.105,.135,.045);
+  add(core,new THREE.BoxGeometry(.052,.29,.02),tieM,0,1.315,.209).rotation.x=.09;
+  add(core,SPH,tieM,0,1.475,.215,.041,.035,.024);
+  const kHead=new THREE.Group();body.add(kHead);
+  add(kHead,new THREE.CylinderGeometry(.062,.072,.12,12),fleshM,0,.04,0);
+  const kFaceM=smearMat(FLESH,{face:1,streak:6,seed:4});
+  add(kHead,SPH,kFaceM,0,.2,0,.143,.16,.148);
+  add(kHead,SPH,smearMat(["#2A1A2E","#5A3A5A","#120812","#8A6A8A"],{streak:10}),0,.286,-.028,.151,.104,.152);
+  for(const s of [-1,1])add(kHead,SPH,fleshM,.138*s,.195,-.01,.024,.04,.029);
+
+  /* 양복 소매와 바짓단은 어깨/골반에서 손목/발목까지 각각 한 줄로 연결된다.
+     먼저 팔꿈치·무릎을 굽힌 다음 나선의 끝을 늘려 간다. 풀릴 때는 같은 길을 역주행한다. */
+  const V3=THREE.Vector3, tau=2*PI, center=1.26;
+  const sleeves=smearMat(["#293ABB","#537BFC","#101649","#A2BBFF"],{streak:5});
+  const trousers=smearMat(["#283893","#465ED0","#0B1345","#8595EC"],{streak:6,seed:4});
+  const leather=flat("#1B1126"),welt=flat("#AC7868");
+  const axis=new V3(0,1,0),toward=new V3(),palmRotation=new THREE.Quaternion();
+  const smooth=sstep;
+  let lean=0,shame=0,shock=0,actArm=0,glance=0,knock=0;
+  function limb(side,leg){
+    const n=leg?76:96;
+    const points=Array.from({length:n},()=>new V3());
+    const joints=Array.from({length:6},()=>new V3());
+    const base=new THREE.CatmullRomCurve3(joints,false,"catmullrom",.46);
+    const tip=new THREE.Group();body.add(tip);
+    const sleeve={side,leg,joints,base,points,tip,thick:0};
+    const tube=taperTube(n,12,f=>(leg?.096:.081)-f*(leg?.018:.024)+sleeve.thick, true);
+    sleeve.mesh=add(body,tube,leg?trousers:sleeves,0,0,0);
+    if(leg){
+      // 어깨에 걸린 구두의 코와 굽이 따로 보이게 만든다.
+      add(tip,SPH,shirtM,0,.04,0,.077,.072,.069);
+      add(tip,SPH,shoeM,0,.0,.046,.087,.067,.165);
+      add(tip,SPH,shoeM,0,.024,-.012,.085,.082,.103);
+      add(tip,SPH,welt,0,-.032,.054,.088,.023,.17);
+      add(tip,SPH,leather,0,-.045,.052,.089,.022,.172);
+      add(tip,new THREE.BoxGeometry(.139,.049,.109),leather,0,-.049,-.051);
+    }else{
+      add(tip,new THREE.CylinderGeometry(.065,.069,.046,12),shirtM,0,.004,0);
+      add(tip,SPH,fleshM,0,.071,0,.067,.07,.046);
+      for(let k=0;k<4;k++){
+        const x=(k-1.5)*.03;
+        add(tip,SPH,fleshM,x,.126-.011*Math.abs(k-1),.003,.018,.043,.026).rotation.z=-x*1.9;
+      }
+      add(tip,SPH,fleshM,side*.058,.078,.02,.027,.044,.026).rotation.z=-side*.7;
+    }
+    return sleeve;
   }
-  const armL=arm(-1),armR=arm(1);
-  const mirror=new THREE.Group();armR.hd.add(mirror);mirror.position.set(0,-.08,.04);mirror.rotation.set(-1.2,0,0);
-  add(mirror,new THREE.TorusGeometry(.08,.014,8,24),smearMat(["#E8B22A","#FFE58A","#9A6A10","#FFFFFF"]),0,.06,0);
-  add(mirror,new THREE.CircleGeometry(.075,24),flat("#DDF4FF",{side:THREE.DoubleSide}),0,.06,.004);
-  mirror.visible=false;
-  const POSES={
-    idle:  [.10,.05,.10, .10,-.05,.10], ready: [-.45,.22,-.55, -.45,-.22,-.55],
-    chest: [-.55,.52,-1.95, .10,-.05,.10], pat:   [.10,.05,.10, -2.75,-.28,-.35],
-    cheeks:[-1.25,.32,-2.05, -1.25,-.32,-2.05], hug: [-1.15,.68,-1.45, -1.05,-.62,-1.55],
-    mirror:[.10,.05,.10, -1.45,-.18,-.95], kiss:  [.10,.05,.10, -1.20,-.52,-1.95],
-    shock: [-.3,-.55,-.4, -.3,.55,-.4], slump: [.05,.02,.02, .05,-.02,.02],
-    shame: [-.18,.30,-.80, -.18,-.30,-.80]};   // 두 손을 앞으로 모으고 움츠림
-  const HEADP={idle:[0,0],ready:[.04,0],chest:[.14,.08],pat:[.16,-.1],cheeks:[-.05,0],hug:[.18,.12],mirror:[-.12,.05],kiss:[.10,.12],shock:[-.2,0],slump:[.42,0],shame:[.58,.10]};
+  const limbs=[limb(-1,false),limb(1,false),limb(1,true),limb(-1,true)];
+  // 한쪽 발이 어깨에 남으면 손으로 구두를 잡고, 무릎을 바깥으로 돌려 내려놓는다.
+  const shoeAt=new V3(),reachAt=new V3();
+  function animateHug(S,dt){
+    const rec=S.rec, elapsed=rec?S.elapsed-rec.at:0;
+    const after=rec?elapsed-rec.dur:0;
+    const rewind=rec?1-smooth(0,rec.dur,elapsed):0;
+    const rolled=rec?Math.min(MAXT,rec.from)*rewind+Math.max(0,rec.from-MAXT)*(1-smooth(0,.08,elapsed)):0;
+    const sec=Math.max(S.press,rolled);
+    const cancel=rec && rec.interrupt!==null?1-smooth(0,.235,S.elapsed-rec.interrupt):1;
+    const stuck=rec && rec.snag?cancel*smooth(-.21,-.025,after):0;
+    const look=stuck*smooth(.04,.34,after)*(1-smooth(.98,1.42,after));
+    const grab=stuck*smooth(.38,.76,after)*(1-smooth(1.045,1.38,after));
+    const drop=smooth(.78,1.33,after);
+    const arc=Math.sin(PI*drop);
+    shoeAt.set(.315+.42*arc-.202*drop,1.663-1.584*drop,.068+.26*arc);
+    reachAt.copy(shoeAt);
+    reachAt.y=Math.max(.87,shoeAt.y+.046);reachAt.z+=.17;
+    const open=Math.sin(PI*smooth(0,.35,sec));
+    const hug=smooth(.14,.60,sec);
+    const squeeze=sec>.535 && sec<.85?Math.sin(PI*(sec-.535)/.315):0;
+    const curl=smooth(.97,2.27,sec),round=smooth(2.48,CLOSED,sec);
+    const lift=smooth(2.58,3.18,sec);
+    const joy=smooth(.28,.65,sec),t=S.t;
+    const phase=(sec-FIRST_PAT+PAIR)%PAIR;
+    // 손을 들어 올렸다가 두 박자에 맞춰 손바닥을 내려놓는다.
+    const tap=x=>1-smooth(.006,.16,Math.abs(x));
+    const touch=sec>FIRST_PAT-.17?Math.max(tap(phase),tap(phase-PAIR),tap(phase-AGAIN)):0;
+    const comfort=smooth(3.43,3.99,sec);
+    const handLift=comfort*(1-touch)*(1-smooth(.35,.61,phase)+smooth(.92,1.19,phase));
+    const breathIn=Math.cos(sec*4.75)*.011*hug;
+    const pressIn=.014*comfort*touch;
+    const sway=Math.sin(sec*4.18)*(.108-.038*lift)*hug;
+    const bounce=rec && after>0 && after<.26?Math.sin(PI*after/.26)*Math.min(1,rec.from/MAXT):0;
+    const spring=1+.024*hug-.061*bounce-pressIn-.051*squeeze+.016*open;
+    const k=1-Math.exp(-dt*11);
+    lean+=((S.pose==="shame"?.055:0)-lean)*Math.min(1,dt*(S.pose==="shame"?6:3));
+    shame+=((S.pose==="shame"?1:0)-shame)*k;
+    shock+=((S.pose==="shock"||S.count>0?1:0)-shock)*k;
+    const a=S.act, panic=S.frantic;
+    const peer=smooth(0,.17,a)*(1-smooth(.28,.51,a))+smooth(1.04,1.27,a)*(1-smooth(1.72,2.03,a));
+    const armUp=smooth(panic?.17:.22,panic?.36:.52,a)*(1-smooth(1.07,1.41,a));
+    const fast=1-Math.exp(-dt*24);
+    actArm+=(armUp-actArm)*fast;
+    glance+=(peer-glance)*fast;
+    knock=0;
+    for(const beat of panic?PANIC_TIMES:TAP_TIMES){
+      knock=Math.max(knock,smooth(beat-.121,beat-.012,a)*(1-smooth(beat+.036,beat+.18,a)));
+    }
+    const cringe=knock*actArm;
+    const bare=smooth(1.57,1.98,S.mob);
+    const jacketOff=S.mob>=1.55,pantsOff=S.mob>=1.92;
+    core.visible=!jacketOff;
+    unclothed.visible=jacketOff;
+    for(let i=0;i<2;i++){
+      const arm=limbs[i],leg=limbs[i+2];
+      arm.mesh.material=jacketOff?bareSkin:sleeves;
+      arm.tip.children[0].visible=!jacketOff;
+      leg.mesh.material=pantsOff?bareSkin:trousers;
+      leg.tip.visible=S.mob<1.69+.06*leg.side;
+      feet[i].visible=!leg.tip.visible;
+      feet[i].position.set(.112*leg.side,0,0);
+    }
+    body.rotation.set(lean,.085*hug*Math.sin(sec*3.5)-.16*look,sway+.055*look);
+    body.rotation.y-=glance*.31;
+    body.rotation.z+=actArm*.054+cringe*.034+bare*.019*Math.sin(t*32);
+    body.scale.set(1+.05*bounce+.048*squeeze,spring-.038*cringe-.057*bare,1);
+    body.position.set(center*lift*Math.sin(sway)-.045*look,
+      lift*(.107+.065*Math.sin(sec*4.28))-.012*touch*comfort,0);
+    mePool.scale.set(.42+.13*lift+.044*bounce,.2+.04*lift,1);
+    mePool.material.opacity=.66-.36*lift;
+    core.scale.set(1-.18*round,1-.29*round,1-.22*round);
+    core.position.y=center*(1-core.scale.y);
+    kHead.position.set(.031*hug-.045*look,1.56-.048*hug-.33*round,.04*hug-.095*round);
+    kHead.rotation.set(.14*joy+.32*round+.22*shame-.19*shock+.13*look,
+      .88*look-.12*hug,.13*joy+.07*shame+.11*look);
+    kHead.rotation.y-=1.26*glance;
+    kHead.rotation.x+=.21*actArm+.23*cringe-.24*glance+.40*bare;
+    kHead.rotation.z+=.15*cringe;
+    kHead.position.y-=.035*cringe;
+    kFaceM.uniforms.uMouth.value=.58*shock+.18*look+.37*cringe+.24*bare;
+    kFaceM.uniforms.uJoy.value=joy;
+    kFaceM.uniforms.uTwist.value=shock*Math.sin(t*30)*.26;
+    const soften=breathIn-pressIn;
+    for(const L of limbs){
+      const {side:s,leg,points:pts,joints:p,tip,base}=L;
+      const right=s>0, foot=leg && right, pat=!leg && !right;
+      const raise=leg?smooth(foot?1.75:2.53,foot?2.41:3.10,sec):hug;
+      const take=!leg && right?grab:0;
+      const rad=leg?.33+.072*curl:.337+.035*curl;
+      let sweep=0;
+      if(!leg){
+        // 반대쪽 어깨까지 양팔을 교차한다. 아래로 지나가는 팔과 위로 지나가는 팔에 깊이 차를 둔다.
+        const liftArm=Math.sin(PI*raise),row=right?-.052:.045;
+        const start=1.472-.06*round;
+        p[0].set(s*.237,start,.008);
+        p[1].set(s*(.29+.043*raise+.06*liftArm),1.353-.065*raise,.035+.04*raise);
+        p[2].set(s*(.30+.115*liftArm+.018*raise),1.19+.008*raise,.042+.143*raise);
+        p[3].set(s*(.298-.12*raise+.061*liftArm),1.084+(.118+row)*raise,.047+.30*raise+.16*liftArm);
+        p[4].set(s*(.28-.34*raise),1.002+(.343+row)*raise,.058+.30*raise+.17*liftArm);
+        p[5].set(s*(.265-(.265+rad*.84)*raise),.934+(.545+.44*row)*raise,.058+(.54*rad-.058)*raise+.21*liftArm);
+        for(let j=1;j<=5;j++){
+          p[j].x+=s*open*j*.050;
+          p[j].y+=open*j*.034;
+        }
+        if(take>0){
+          p[1].lerp(toward.set(.344,1.35,.023),take);
+          p[2].lerp(toward.set(.423+.25*arc,1.18,.101),take);
+          p[3].lerp(toward.set(.52+.15*arc,1.36-.36*drop,.263+.147*arc),take);
+          p[4].lerp(toward.set(reachAt.x+.08,reachAt.y-.034,.25+.26*arc),take);
+          p[5].lerp(reachAt,take);
+        }
+        for(let j=1;j<=5;j++){
+          const f=j/5;
+          p[j].x+=s*(.33*shock*f-.232*shame*f*f);
+          p[j].y+=.24*shock*f*f+.08*shame*f;
+          p[j].z+=.26*shame*f+.12*shock*f;
+        }
+        if(right && actArm>0){
+          const d=actArm;
+          p[1].lerp(toward.set(.375,1.41,.006),d);
+          p[2].lerp(toward.set(.543,1.50,.04),d);
+          p[3].lerp(toward.set(.53,1.714,.09),d);
+          p[4].lerp(toward.set(.385-.116*knock,1.927-.022*knock,.071),d);
+          p[5].lerp(toward.set(.242-.133*knock,2.057-.172*knock,.046),d);
+        }
+        // 관중 앞에서 양손부터 앞으로 모은다.
+        const cover=smooth(1.32,1.86,S.mob);
+        if(cover>0){
+          p[1].lerp(toward.set(.28*s,1.302,.026),cover);
+          p[2].lerp(toward.set(.265*s,1.136,.10),cover);
+          p[3].lerp(toward.set(.217*s,1.01,.178),cover);
+          p[4].lerp(toward.set(.15*s,.934,.216),cover);
+          p[5].lerp(toward.set(.067*s,.877+.021*s,.252+.015*s),cover);
+        }
+        const begin=pat?.99:1.11;
+        const first=smooth(begin,2.25,sec),more=smooth(2.11,3.94,sec);
+        sweep=first*(tau-.18)+more*(pat?.33:tau*1.76);
+      }else{
+        // 허벅지부터 무릎을 들고, 구두가 가슴 앞으로 지나간 뒤 바짓단이 늘어난다.
+        const knee=Math.sin(PI*raise);
+        const thigh=.112*s;
+        p[0].set(thigh,.902+.085*round,0);
+        p[1].set(thigh+s*(.115*raise+.05*knee),.738+.073*raise,.03+.11*knee);
+        p[2].set(thigh+s*(.185*raise+.173*knee),.560+.157*raise,.036+.09*raise+.254*knee);
+        p[3].set(thigh+s*(.093*raise+.25*knee),.40+.37*raise,.02+.254*raise+.398*knee);
+        p[4].set(thigh+s*(-.134*raise+.18*knee),.208+(.621+(foot?.072:0))*raise,.014+.354*raise+.39*knee);
+        p[5].set(thigh-s*(.112+rad*.84)*raise,.079+(.836+(foot?.092:0))*raise,.54*rad*raise+.295*knee);
+        for(let j=1;j<=4;j++){
+          p[j].y+=.122*round;
+          p[j].x*=1-.29*round;
+        }
+        if(foot && stuck>0){
+          const a=stuck;
+          p[0].lerp(toward.set(.112,.90,0),a);
+          p[1].lerp(toward.set(.112+.31*(1-drop)+.105*arc,.738+.173*(1-drop),.02+.135*arc),a);
+          p[2].lerp(toward.set(.112+.538*(1-drop)+.25*arc,.56+.544*(1-drop),.036+.20*arc),a);
+          p[3].lerp(toward.set(.112+.505*(1-drop)+.4*arc,.40+.971*(1-drop),.02+.257*arc),a);
+          p[4].lerp(toward.set(shoeAt.x+.172*(1-drop)+.065*arc,.208+1.381*(1-drop),.058*(1-drop)+.26*arc),a);
+          p[5].lerp(shoeAt,a);
+        }
+        sweep=smooth(foot?2.41:3.10,foot?3.54:4.03,sec)*(tau+(foot?2.19:1.94));
+      }
+      const len=1+sweep/PI;
+      L.thick=(leg?.016:.023)*curl+.012*round;
+      const last=pts.length-1;
+      for(let i=0;i<=last;i++){
+        const u=len*i/last, v=pts[i];
+        if(u<=1){base.getPoint(u,v);continue;}
+        const turn=(u-1)*.5,angle=1+tau*turn;
+        // 나선 하나하나의 위도에서 반지름을 구한다. 손목·발목은 늘 같은 곡선의 끝에 붙는다.
+        const blend=smooth(0,.36,turn);
+        let h;
+        if(leg)h=(foot?-.342:-.54)+.307*turn;
+        else if(pat)h=.16+.117*turn;
+        else h=-.211+.337*turn-.39*smooth(2.035,2.69,turn);
+        const y=(p[5].y-center)*(1-blend)+h*blend;
+        const shell=Math.sqrt(Math.max(.005,.54*.54-y*y));
+        const rr=rad+(shell+soften-rad)*round*blend;
+        const r=rr+.022*Math.sin(2*angle+1.8*s)*blend+.02*blend;
+        v.set(-s*r*Math.sin(angle),center+y,r*Math.cos(angle));
+        if(!leg && right)v.lerp(toward.set(-.05,1.45,-.09),smooth(2.13,2.69,turn));
+        if(leg)v.lerp(toward.set(.057*s,1.18,-.17),smooth(1.17,1.31,turn));
+        // 각 감김의 축을 조금씩 어긋나게 해 팔과 다리가 서로 포개지게 한다.
+        const twist=(leg?(foot?-.40:.21):(pat?.14:-.22))*round*blend;
+        const co=Math.cos(twist),si=Math.sin(twist),dx=v.x,dy=v.y-center;
+        v.x=dx*co-dy*si;v.y=center+dx*si+dy*co;
+        if(pat){
+          const bend=comfort*smooth(.73,1.024,turn);
+          const h=handLift/Math.max(.0001,comfort);
+          v.lerp(toward.set(.453+.147*h,1.649+.102*h,.304+.045*h),bend);
+        }
+      }
+      L.mesh.geometry.update(pts);
+      tip.position.copy(pts[last]);
+      if(leg){
+        const tilt=right?stuck:0;
+        tip.rotation.set(-.26*raise-.5*arc*tilt,
+          -s*raise*(1.3+sweep)+tilt*(-1.44*(1-drop)-.44*arc),
+          -s*.37*raise-.16*tilt*arc);
+      }else{
+        toward.subVectors(pts[last],pts[last-1]).normalize();
+        tip.quaternion.setFromUnitVectors(axis,toward);
+        if(right && actArm>0){
+          toward.set(-.991,-.096,.064).normalize();
+          tip.quaternion.slerp(palmRotation.setFromUnitVectors(axis,toward),actArm);
+        }
+        const clasp=raise*(1-smooth(.0,.54,sweep));
+        if(clasp>0){
+          toward.set(-s*.41,.03,-.96).normalize();
+          tip.quaternion.slerp(palmRotation.setFromUnitVectors(axis,toward),clasp);
+        }
+        if(pat && comfort>0){
+          toward.set(-.975+.71*handLift,.286+.71*handLift,.046).normalize();
+          tip.quaternion.slerp(palmRotation.setFromUnitVectors(axis,toward),comfort);
+        }
+        tip.scale.setScalar(1+.415*(pat?comfort:0)+.13*raise);
+      }
+    }
+    return 2.02-.095*round+.058*comfort+.17*actArm;
+  }
+
+  /* 엔딩 전용. 두 옆줄이 먼저 뛰어들어 옷을 잡아채고, 뒤쪽 사람들이 고개를 내민다. */
+  const gallery=new THREE.Group();scene.add(gallery);
+  const watchers=[],laundry=[];
+  const peach=smearMat(["#FFD4B3","#FFEDD6","#B46660","#DB816C"],{streak:4}),
+        ochre=smearMat(["#BE644A","#FBAB76","#753350","#F4BCA2"],{streak:6});
+  const plain=flat("#33132D"),teeth=flat("#FFF5D1"),lip=flat("#921B43");
+  const bareSkin=smearMat(["#F7AB97","#FFD5BB","#B66981","#F4BED3"],{streak:4});
+  const unclothed=new THREE.Group();body.add(unclothed);
+  add(unclothed,new THREE.CylinderGeometry(.214,.165,.56,18),bareSkin,0,1.238,0,1,1,.76);
+  add(unclothed,SPH,bareSkin,0,1.464,0,.262,.111,.158);
+  add(unclothed,SPH,bareSkin,0,.969,0,.182,.154,.141);
+  add(unclothed,SPH,bareSkin,0,1.128,.015,.174,.214,.147);
+  add(unclothed,SPH,lip,0,1.102,.158,.012,.017,.007);
+  const feet=[-1,1].map(s=>{
+    const f=new THREE.Group();body.add(f);
+    add(f,SPH,bareSkin,0,.061,.045,.071,.054,.133);
+    for(let i=0;i<4;i++)add(f,SPH,bareSkin,s*(i-1.5)*.03,.044,.157-.012*i,.021,.023,.035);
+    return f;
+  });
+  const crowdHead=new THREE.SphereGeometry(1,22,16),piece=new THREE.SphereGeometry(1,12,9);
+  const rod=new THREE.CylinderGeometry(1,1,1,10);
+  const palette=[
+    ["#A91E4C","#E4514E","#480C38","#FF8B74"],["#1B6E69","#22B197","#12334B","#BCD784"],
+    ["#CB6E1F","#FFB62E","#713029","#FADC85"],["#38254E","#734B70","#170D28","#96859E"],
+    ["#B72D2A","#D35239","#540A18","#F67D44"]
+  ].map(p=>smearMat(p,{streak:5}));
+  function audienceMember(x,z,eyeY,scale,delay,j){
+    const side=x<.75?-1:1,front=j<2;
+    const root=new THREE.Group();gallery.add(root);
+    const shirt=palette[j%palette.length],skin=[peach,ochre,fleshM][j%3];
+    const neck=new THREE.Group();root.add(neck);
+    add(root,piece,shirt,0,eyeY-.71,0,.475*scale,.58*scale,.307*scale);
+    add(root,piece,skin,0,eyeY-.39,0,.136,.223,.13);
+    const pants=[];
+    for(const s of [-1,1]){
+      const leg=add(root,rod,shoeM,.172*s,.5,0,.13,.98,.135);
+      const boot=add(root,piece,leather,.172*s,.067,.056,.128,.077,.193);
+      pants.push({leg,boot,s});
+    }
+    const faceMat=smearMat([["#F29981","#FFD5BC","#944067","#F39A89"],
+      ["#B96559","#FFBF8C","#6E3659","#C38267"],FLESH][j%3],{face:1,streak:4,seed:3+j});
+    add(neck,crowdHead,faceMat,0,0,0,.387,.45,.373);
+    for(const s of [-1,1]){
+      add(neck,piece,skin,s*.375,-.017,-.028,.061,.092,.04);
+      add(neck,piece,plain,s*.144,.06,.342,.083,.021,.017).rotation.z=.3*s;
+      add(neck,piece,plain,s*.156,.129,.322,.089,.019,.018).rotation.z=-.28*s;
+    }
+    const hair=[leather,plain,shoeM,welt][j%4];
+    if(j%4!==1)add(neck,piece,hair,0,.289,-.076,.405,.21,.394);
+    if(j%3===0)for(let k=-2;k<=2;k++)add(neck,piece,hair,k*.143,.314-.032*k*k,.161,.144,.137,.151);
+    if(j%3===2)for(const s of [-1,1])add(neck,piece,hair,s*.325,-.07,-.139,.126,.465,.21);
+    if(j%4===1)add(neck,piece,leather,0,-.131,.36,.168,.043,.031);
+    const jaw=new THREE.Group();neck.add(jaw);jaw.position.set(0,-.177,.328);
+    add(jaw,piece,plain,0,0,0,.188,.131,.05);
+    add(jaw,piece,lip,0,-.073,.029,.101,.044,.029);
+    add(jaw,piece,teeth,0,.064,.043,.16,.038,.024);
+    const arm=new THREE.Group();root.add(arm);
+    const reach=front?.69:.50;
+    add(arm,piece,shirt,0,-.245,0,.136,.337,.124);
+    add(arm,piece,skin,0,-reach,0,.101,.154,.096);
+    add(arm,piece,skin,.021,-reach-.188,.041,.04,.158,.046);
+    const other=add(root,piece,shirt,.387*side,eyeY-.777,.053,.146,.413,.132);
+    watchers.push({j,side,front,root,neck,arm,other,pants,x,z,eyeY,scale,delay,jaw});
+  }
+  [
+    [-.40,3.49,1.95,1.03,.61],[1.78,3.32,2.01,1.02,.66],
+    [-1.34,3.06,1.69,.93,.97],[-1.05,2.02,2.48,1.04,.72],
+    [.03,1.84,2.47,.90,.93],[1.32,1.69,2.48,.92,1.03],
+    [2.16,1.85,2.23,.88,1.23],[-1.85,1.21,2.20,.88,1.14],
+    [.62,.31,2.97,.84,1.50],[-.57,.12,3.08,.77,1.31]
+  ].forEach((spec,j)=>audienceMember(...spec,j));
+  function toss(mesh,at,dx,y,up,spin){
+    gallery.add(mesh);laundry.push({mesh,at,dx,y,up,spin});
+  }
+  const jacket=core.clone();
+  for(const s of [-1,1]){
+    add(jacket,piece,sleeves,.445*s,1.34,0,.088,.354,.088).rotation.z=.99*s;
+    add(jacket,piece,shirtM,.695*s,1.174,0,.077,.059,.075);
+  }
+  const jackPivot=new THREE.Group();jackPivot.add(jacket);jacket.position.y=-1.22;
+  toss(jackPivot,1.55,-2.68,1.27,4.7,6.1);
+  const pants=new THREE.Group();
+  add(pants,piece,trousers,0,.33,0,.22,.142,.162);
+  for(const s of [-1,1]){
+    add(pants,rod,trousers,.174*s,-.085,0,.09,.889,.108).rotation.z=.208*s;
+    toss(limbs[s>0?2:3].tip.clone(),1.69+.06*s,2.7*s,.07,s>0?5.8:4.9,s*9);
+  }
+  toss(pants,1.92,2.64,.57,5.1,-6.4);
+  function showCrowd(a){
+    gallery.visible=a>=.61;
+    cage.visible=a<.83;
+    if(!gallery.visible)return;
+    for(const b of watchers){
+      const {root,neck,j,side,front}=b;
+      const t=a-b.delay;
+      root.visible=t>=0;if(!root.visible)continue;
+      const run=1-smooth(0,front?.84:.99,t),speed=t*(11+j*.33)+j;
+      const laugh=.5+.5*Math.sin(speed*1.95);
+      const lunge=front?Math.sin(PI*smooth(side<0?1.23:1.61,side<0?1.93:2.32,a)):0;
+      root.position.set(b.x+side*(run*3.62-lunge*.147),run*.129*Math.abs(Math.sin(speed))+.036*laugh,b.z-.75*run);
+      root.rotation.y=-side*(.49+run*.44);
+      for(const {leg,boot,s} of b.pants){
+        leg.rotation.x=run*.56*Math.sin(speed)*s;
+        boot.position.z=.056-.49*Math.sin(leg.rotation.x);
+        boot.position.y=.067+.14*Math.abs(leg.rotation.x);
+      }
+      neck.position.set(-side*(.094+.039*laugh),b.eyeY+.041*laugh,.056+.09*lunge);
+      neck.scale.setScalar(b.scale);
+      neck.rotation.set(.14+.14*Math.sin(speed*.46)+.23*lunge,.11*side,-side*(.14+.12*Math.cos(speed*.33)));
+      b.jaw.scale.y=.46+.7*laugh;
+      b.arm.position.set(-side*.298,b.eyeY-.548,.187);
+      b.arm.scale.y=(front?.686:.79)+.255*lunge;
+      b.arm.rotation.set(-.10,.12*side,-side*((front?1.48:1.17)+.20*Math.sin(speed*.82)-.68*run-.65*lunge));
+      b.other.rotation.z=side*(.29+.24*Math.sin(speed));
+    }
+    for(const f of laundry){
+      const t=a-f.at;
+      f.mesh.visible=t>=0&&t<1.65;if(!f.mesh.visible)continue;
+      f.mesh.position.set(.75+f.dx*t,f.y+f.up*t-4.33*t*t,3.46+.88*t);
+      f.mesh.rotation.set(t*3,t*1.6,t*f.spin);
+    }
+  }
 
   /* ── 눈물 ── */
   const tearM=new THREE.MeshBasicMaterial({color:col("#EEF8FF"),transparent:true,opacity:.95,depthWrite:false});
@@ -1063,9 +1452,8 @@ function buildBacon(){
 
   /* ── 매 프레임 ── */
   const tmpV=new THREE.Vector3(),mw=new THREE.Vector3();
-  let W=360,Hh=640,prevYaw=PI;
-  const hist=[],pa=POSES.idle.slice(),hT=[0,0];
-  let poseKey="idle",prevKey="idle",keyT=9,lean=0;
+  let W=360,Hh=640,prevYaw=0;
+  const hist=[];
   // 잔상은 시간 기준으로 늦춘다 — 프레임 수가 달라도 번지는 폭이 같다
   function yawAt(t){
     if(!hist.length)return prevYaw;
@@ -1074,7 +1462,7 @@ function buildBacon(){
       if(a[0]<=t&&t<=b[0]){const k=(t-a[0])/Math.max(1e-6,b[0]-a[0]);return a[1]+(b[1]-a[1])*k;}}
     return hist[hist.length-1][1];
   }
-  function reset(){hist.length=0;prevYaw=PI;for(let i=0;i<6;i++)pa[i]=POSES.idle[i];hT[0]=hT[1]=0;poseKey=prevKey="idle";keyT=9;lean=0;body.rotation.x=0;clearTears();}
+  function reset(){hist.length=0;prevYaw=0;lean=shame=shock=actArm=glance=knock=0;clearTears();}
   function resize(){
     const w=canvas.clientWidth||360,h=canvas.clientHeight||640;W=w;Hh=h;
     renderer.setSize(w,h,false);const a=w/h;camera.aspect=a;
@@ -1084,6 +1472,7 @@ function buildBacon(){
     const tv=Math.max(.254/(2*f-1),.1828/a,Math.tan(18*PI/180));
     camera.fov=2*Math.atan(tv)*180/PI;
     camera.position.set(.9,2.75,13.5);camera.lookAt(0,2.65,0);camera.updateProjectionMatrix();
+    if(G && !G.over)renderer.render(scene,camera);
   }
   const handAt=st=>{let x,y,rz;
     if(st<.30){const e=1-Math.pow(1-st/.30,2);x=6.5-2.6*e;y=2.2+.9*e;rz=-.15-.45*e;}
@@ -1132,18 +1521,8 @@ function buildBacon(){
      const ps=Math.max(pd>0?.45+1.5*pd:0,puke?.5+2.3*pr:0);
      if(ps>0){vomPool.visible=true;vomPool.position.set(PX,.03,PZ);vomPool.scale.set(ps,ps*.45,1);}}
     /* 나 */
-    if(S.pose!==poseKey){prevKey=poseKey;poseKey=S.pose;keyT=0;}
-    keyT+=dt;
-    const k=Math.min(1,dt*(prevKey==="shame"&&keyT<.9?3.5:12)),tg=POSES[S.pose]||POSES.idle;
-    for(let i=0;i<6;i++)pa[i]+=(tg[i]-pa[i])*k;
-    armL.sh.rotation.set(pa[0],0,pa[1]);armL.el.rotation.x=pa[2];armR.sh.rotation.set(pa[3],0,pa[4]);armR.el.rotation.x=pa[5];
-    const hq=HEADP[S.pose]||HEADP.idle;hT[0]+=(hq[0]-hT[0])*k;hT[1]+=(hq[1]-hT[1])*k;
-    kHead.rotation.x=hT[0];kHead.rotation.z=hT[1];
-    mirror.visible=S.pose==="mirror";
-    lean+=((S.pose==="shame"?.12:0)-lean)*Math.min(1,dt*(S.pose==="shame"?6:3));body.rotation.x=lean;
-    const shock=S.pose==="shock"||S.count>0;
-    kFaceM.uniforms.uMouth.value=shock?.55:S.pose==="kiss"?.15:0;
-    kFaceM.uniforms.uTwist.value=shock?Math.sin(t*30)*.35:(S.poseT<.2?(1-S.poseT/.2)*.5:0);
+    const heroTop=animateHug(S,dt);
+    showCrowd(S.mob);
     me.position.set(.75,Math.sin(t*1.15)*.012,3.0);me.rotation.set(0,-.12,0);me.scale.setScalar(1.05);
     if(S.shockT>=0&&S.shockT<.4)me.position.y=.18*Math.sin(S.shockT/.4*PI);
     if(S.flyT>=0){const f=S.flyT;me.position.x+=-9.5*f;me.position.y+=4.4*f-8*f*f;me.rotation.z=11*f;me.rotation.y=-.12+4*f;}
@@ -1154,7 +1533,7 @@ function buildBacon(){
       if(S.slapT>=0&&S.slapT<1.6&&st>=0){h.visible=true;const p=handAt(st);h.position.set(p[0],p[1],3.0);h.rotation.set(0,PI*.5-.75,p[2]);}
       else h.visible=false;});
     renderer.render(scene,camera);
-    tmpV.set(0,.42,0);kHead.localToWorld(tmpV);tmpV.project(camera);
+    tmpV.set(0,heroTop,0);body.localToWorld(tmpV);tmpV.project(camera);
     return [(tmpV.x*.5+.5)*W,(-tmpV.y*.5+.5)*Hh];
   }
   resize();window.addEventListener("resize",resize);
@@ -1163,8 +1542,8 @@ function buildBacon(){
 }
 
 /* ══════════ 자세 ══════════ */
-let poseCur="idle",poseT=9;
-function setPose(k){if(k!==poseCur){poseCur=k;poseT=0;}}
+let poseCur="idle";
+function setPose(k){poseCur=k;}
 
 /* ══════════ 상태 ══════════ */
 let G=null,freeze=0,clock=0;
@@ -1183,15 +1562,20 @@ function drawPatience(){
 }
 function newGame(){
   holdSource=null;releaseOnResume=false;
-  G={run:true,over:false,t:0,score:0,holding:false,prog:0,cd:0,tier:-1,hp:0,
+  freeze=0;last=0;
+  G={run:true,over:false,actT:0,frantic:false,mob:-1,t:0,score:0,holding:false,prog:0,cd:0,points:0,recovery:null,hp:0,
      face:{mode:"front",yaw:0,t:0,wait:1.8+Math.random()*.8,fake:false,fakeAt:1,turn:P.turnDur,wind:P.windDur,coil:0,
            fakes:0,peeks:0,from:0,peekTo:1.5,peekHold:.15},
      gagT:0,pukeT:0,pukeE:0,shockT:0,slapT:-1,hit:false,sigh:false,
      wasted:0,winUsed:true,stareT:0,spitT:-9,spitDone:true,puddle:0,shame:false,cry:0};
   document.getElementById("scoreNum").textContent="0";
+  document.getElementById("hud").classList.remove("finished");
   setPose("idle"); if(BC)BC.reset();
   renderStage(); document.getElementById("say").classList.remove("on");
-  document.getElementById("hold").classList.remove("cool");
+  holdBtn.classList.remove("down","cool","top");
+  holdBtn.querySelector(".fill").style.width="0%";
+  holdBtn.focus({preventScroll:true});
+  delete sayEl.dataset.disguise;
   buildPatience(); drawPatience(); cntNow=-1; setCount(0);
 }
 function ramp(){return Math.min(1,G.t/P.rampTime);}
@@ -1208,21 +1592,11 @@ function drawAway(f){
   // 페이크는 판정각 바로 앞(약 0.68rad)까지 들어왔다 되돌아간다
   f.fakeAt=.50+Math.random()*.17;
 }
-function tierAt(s){let i=-1;for(let k=0;k<TIERS.length;k++)if(s>=TIERS[k].at)i=k;return i;}
-function buildLadder(){
-  const l=document.getElementById("ladder");l.innerHTML="";
-  TIERS.forEach((t,i)=>{const d=document.createElement("div");
-    if(i===TIERS.length-1)d.className="top";l.appendChild(d);});
-  const tk=document.querySelector("#hold .ticks");tk.innerHTML="";
-  TIERS.slice(0,-1).forEach(t=>{const i=document.createElement("i");
-    i.style.left=(t.at/MAXT*100)+"%";tk.appendChild(i);});
-}
 function renderStage(){
-  const i=G?G.tier:-1;
-  SelfLoveLocale.set(document.getElementById("stageName"),i<0 ? null : TIERS[i].pose);
-  document.getElementById("stagePt").textContent=i<0?"":"+"+TIERS[i].pt;
-  document.querySelectorAll("#ladder div").forEach((d,k)=>d.classList.toggle("on",k<=i));
-  document.getElementById("hold").classList.toggle("top",i===TIERS.length-1);
+  const n=G?G.points:0;
+  SelfLoveLocale.set(document.getElementById("stageName"),n?"hug":null);
+  document.getElementById("stagePt").textContent=n?"+"+n:"";
+  document.getElementById("hold").classList.toggle("top",n===14);
 }
 
 /* ══════════ 입력 ══════════ */
@@ -1232,7 +1606,10 @@ function pressDown(e){
   if(languageDialog.open || !G || !G.run || G.holding || G.cd>0 || G.gagT>0)return;
   e.preventDefault(); ac();
   holdSource=e.type==="keydown" ? "keyboard" : e.pointerId;
-  G.holding=true;G.prog=0;G.tier=-1;setCount(0);
+  delete sayEl.dataset.disguise;G.actT=0;G.frantic=false;
+  G.holding=true;G.prog=0;G.points=0;setCount(0);
+  SFX.down();pulse(7);
+  if(G.recovery)G.recovery.interrupt=G.t;
   setPose("ready");
   holdBtn.classList.add("down");
   document.getElementById("say").classList.remove("on");
@@ -1247,31 +1624,47 @@ function pressUp(e){
   bank();
 }
 function bank(){
-  const i=G.tier;
-  if(i>=0){
-    G.score+=TIERS[i].pt;
+  if(G.points){
+    G.score+=G.points;
     const n=document.getElementById("scoreNum");
     n.textContent=G.score;n.classList.remove("bump");void n.offsetWidth;n.classList.add("bump");
     const g=document.getElementById("gain");
-    g.textContent="+"+TIERS[i].pt;g.classList.remove("on");void g.offsetWidth;g.classList.add("on");
-    SFX.bank();
+    g.textContent="+"+G.points;g.classList.remove("on");void g.offsetWidth;g.classList.add("on");
+    SFX.bank(G.points);pulse(9+G.points);
     G.winUsed=true;                 // 이번 틈을 썼다
   }
-  G.cd=P.cooldown; release();
+  release(true);
 }
-function release(){
+function release(safe=false){
   if(!G)return;
+  const old=G.recovery;
+  const left=old?Math.min(MAXT,old.from)*(1-sstep(0,old.dur,G.t-old.at)):0;
+  const from=Math.max(left,G.prog);
+  // 다리를 감고 황급히 풀거나, 깊이 안은 경우 구두가 어깨에 걸린다.
+  // 점수와 판정은 손을 놓은 순간 확정. 수습 중에도 즉시 다시 누를 수 있다.
+  const hurry=["wind","turn","fake"].includes(G.face.mode);
+  const snag=safe && (G.prog>=3.45 || (G.prog>=2.33 && hurry));
+  const dur=safe?.115+.30*Math.min(1,from/CLOSED):.19;
+  G.recovery={at:G.t,from,dur,snag,interrupt:null};
+  if(safe && G.prog>=1.2)SFX.unwind(dur);
   holdSource=null;releaseOnResume=false;
-  G.holding=false;G.prog=0;G.tier=-1;
+  G.holding=false;G.prog=0;G.points=0;
   holdBtn.classList.remove("down");
   holdBtn.querySelector(".fill").style.width="0%";
   document.getElementById("say").classList.remove("on");
   setPose(G.shame?"shame":"idle"); renderStage();
 }
 holdBtn.addEventListener("pointerdown",e=>{
-  if(e.button!==0)return;
+  if(e.button!==0 || !e.isPrimary)return;
   pressDown(e);
   if(holdSource===e.pointerId)holdBtn.setPointerCapture(e.pointerId);
+});
+holdBtn.addEventListener("lostpointercapture",pressUp);
+holdBtn.addEventListener("contextmenu",e=>e.preventDefault());
+window.addEventListener("blur",()=>{
+  if(!G?.holding)return;
+  if(languageDialog.open)releaseOnResume=true;
+  else bank();
 });
 window.addEventListener("pointerup",pressUp);
 window.addEventListener("pointercancel",pressUp);
@@ -1289,23 +1682,43 @@ languageDialog.addEventListener("close",()=>{
   if(G?.run)holdBtn.focus({preventScroll:true});
 });
 
-function enterTier(i){
-  G.tier=i;const T=TIERS[i];
-  setPose(T.pose);SFX.tier(i);
+function sayHug(prefer){
   const s=document.getElementById("say");
-  SelfLoveLocale.set(s,pickLine());
+  SelfLoveLocale.set(s,pickLine(prefer));
   s.classList.remove("side-l","side-r");
   s.classList.add(Math.random()<.5?"side-l":"side-r");
   s.classList.add("on");
   s.classList.remove("pop");void s.offsetWidth;s.classList.add("pop");
-  renderStage();
+}
+
+function advanceHug(dt){
+  const prev=G.prog, sec=prev+dt;
+  G.prog=sec;
+  const crosses=t=>prev+1e-8<t && sec+1e-8>=t;
+  holdBtn.querySelector(".fill").style.width=Math.min(100,100*sec/MAXT)+"%";
+  if(crosses(MIN_HUG) && Math.abs(wrap(G.face.yaw))>=P.catchAngle){
+    setPose("hug");SFX.hug();pulse(18);sayHug();
+  }
+  if(crosses(1.25)||crosses(2.08)||crosses(2.93))SFX.loop();
+  if(crosses(2.30))sayHug();
+  if(crosses(CLOSED))sayHug("beauty");
+  const beat=FIRST_PAT+PAIR*Math.floor((sec-FIRST_PAT)/PAIR);
+  if(sec>=FIRST_PAT && (crosses(beat)||crosses(beat+AGAIN)))SFX.pat();
+  const points=hugValue(sec);
+  if(points!==G.points){
+    G.points=points;renderStage();
+    const label=document.getElementById("stagePt");
+    label.classList.remove("beat");void label.offsetWidth;label.classList.add("beat");
+    if(points>1 && sec<CLOSED)SFX.heart(points);
+    if(points===14)pulse(22);
+  }
 }
 
 /* ══════════ 들킴 ══════════ */
 function caught(){
-  const cost=(G.tier===TIERS.length-1)?P.topCost:1;
+  const cost=G.points===14?P.topCost:1;
   G.hp=Math.min(P.patience,G.hp+cost);
-  G.gagT=1.5; G.shockT=1.0; G.wasted=0; G.stareT=0; G.shame=true;
+  G.actT=0;G.frantic=true;G.gagT=1.5;G.shockT=.36; G.wasted=0; G.stareT=0; G.shame=true;
   drawPatience();
   const app=document.getElementById("app");
   app.classList.remove("shake");void app.offsetWidth;app.classList.add("shake");
@@ -1323,6 +1736,35 @@ function caught(){
   if(G.hp>=3){G.spitT=-.55;G.spitDone=false;}
 }
 
+/* 힐끔, 두 번 콩콩, 다시 힐끔. 들키면 급하게 세 번. */
+const TAP_TIMES=[.62,1.01], PANIC_TIMES=[.42,.66,.90];
+function stepAct(dt){
+  const g=G, r=g.recovery;
+  const busy=r && (g.t-r.at<r.dur+(r.snag?1.39:0));
+  const watched=Math.abs(wrap(g.face.yaw))<.91;
+  const act=!g.holding && (g.frantic || (!busy && watched && g.run && g.face.mode!=="stare"));
+  if(!act || g.mob>=1.19){
+    g.actT=0;g.frantic=false;
+    if(sayEl.dataset.disguise){sayEl.classList.remove("on");delete sayEl.dataset.disguise;}
+    return;
+  }
+  const before=g.actT;
+  g.actT+=dt;
+  const hits=g.frantic?PANIC_TIMES:TAP_TIMES;
+  for(const hit of hits)if(before<hit && g.actT>=hit){
+    SFX.bonk(g.frantic);
+    if(hit===hits[0]){
+      SelfLoveLocale.set(sayEl,g.frantic?"protest":"scold");
+      sayEl.dataset.disguise="1";
+      sayEl.classList.remove("side-l","pop");
+      sayEl.classList.add("side-r","on");
+      void sayEl.offsetWidth;sayEl.classList.add("pop");
+    }
+  }
+  if(g.actT>1.61)sayEl.classList.remove("on");
+  if(g.actT>=2.07){g.actT=0;g.frantic=false;}
+}
+
 /* ══════════ 루프 ══════════ */
 let last=0;
 function loop(ts){
@@ -1333,29 +1775,39 @@ function loop(ts){
   if(dt>.1)dt=.1;
   clock+=dt;
   if(freeze>0){freeze-=dt;render(dt*.15);return;}
-  if(!G){render(dt);return;}
+  if(!G || (G.over && G.endDelay<=0))return;
   if(G.run){
     G.t+=dt;
-    if(G.cd>0)G.cd-=dt;
+    if(G.cd>0)G.cd=Math.max(0,G.cd-dt);
     holdBtn.classList.toggle("cool",G.cd>0);
     stepFace(dt);
     // 헛구역질 중 무적을 없앴다. 대신 그 동안은 아예 누를 수 없다.
-    if(G.holding&&G.tier>=0&&!G.over){
-      if(Math.abs(wrap(G.face.yaw))<P.catchAngle)caught();
-    }
-    if(G.holding){
-      G.prog+=dt;
-      holdBtn.querySelector(".fill").style.width=(Math.min(1,G.prog/MAXT)*100)+"%";
-      const t=tierAt(G.prog);
-      if(t>G.tier)enterTier(t);
+    if(G.holding && G.run)advanceHug(dt);
+    if(G.holding && G.points>0 && !G.over && Math.abs(wrap(G.face.yaw))<P.catchAngle)caught();
+    const rec=G.recovery;
+    if(rec){
+      const age=G.t-rec.at-rec.dur;
+      if(rec.from>=2.6 && age>=0 && age-dt<0)SFX.sole();
+      if(rec.snag && rec.interrupt===null && age>=1.33 && age-dt<1.33)SFX.sole();
+      if(age>(rec.snag?1.58:.28) || (rec.interrupt!==null && G.t-rec.interrupt>.24))G.recovery=null;
     }
   }
+  if(!G.run && G.recovery && G.mob>.53)G.recovery=null;
   if(G.slapT>=0){
     G.slapT+=dt;
     // 날아간 뒤 — 얼굴이 아무 일 없었다는 듯 천천히 등을 돌린다
     if(G.slapT>1.5)G.face.yaw+=(Math.PI-G.face.yaw)*Math.min(1,dt*1.5);
     if(G.slapT>2.3&&!G.sigh){G.sigh=true;SFX.sigh();}
-    if(G.slapT>3.7&&!G.over)endGame(false);
+    if(G.slapT>2.36&&!G.over)endGame(false);
+  }
+  stepAct(dt);
+  if(G.mob>=0 && G.mob<5.2){
+    const before=G.mob;G.mob+=dt;
+    const crossed=t=>before<t && G.mob>=t;
+    if(crossed(.64))SFX.steps();
+    if(crossed(1.33)||crossed(2.32)||crossed(3.29)||crossed(4.22))SFX.jeer();
+    if(crossed(1.55)||crossed(1.92))SFX.strip();
+    if(crossed(2.98)&&!G.over){G.slapT=0;SFX.whoosh();}
   }
   if(G.gagT>0)G.gagT-=dt;
   if(G.spitT>-9){
@@ -1368,7 +1820,7 @@ function loop(ts){
   if(G.shockT>0){G.shockT-=dt; if(G.shockT<=0)setPose(G.shame?"shame":"idle");}
   if(G.endDelay>0){
     G.endDelay-=dt;
-    if(G.endDelay<=0){if(G.pukeT>0)SFX.quiet();openEnd();}
+    if(G.endDelay<=0){if(G.hp>=P.patience)SFX.quiet();openEnd();}
   }
   render(dt);
 }
@@ -1449,7 +1901,9 @@ function stepFace(dt){
       f.yaw+=(0-wrap(f.yaw))*Math.min(1,dt*4); f.coil=0;
       G.stareT+=dt;
       setCount(G.stareT<P.stareHold?0:Math.max(1,3-Math.floor(G.stareT-P.stareHold)));
-      if(G.stareT>=P.stareHold+3&&G.slapT<0){setCount(0);G.slapT=0;G.run=false;SFX.whoosh();}
+      if(G.stareT>=P.stareHold+3&&G.mob<0){
+        setCount(0);G.run=false;G.mob=0;document.getElementById("hud").classList.add("finished");
+      }
       break;}
   }
 }
@@ -1470,7 +1924,6 @@ function placeSay(xy){
 }
 function render(dt){
   if(!ok3d||!BC)return;
-  poseT+=dt;
   const g=G;
   const gag=g&&g.gagT>0?Math.min(1,g.gagT/1.0):0, puke=!!(g&&g.pukeT>0);
   // 손이 몸을 지나는 순간 맞는다
@@ -1478,8 +1931,9 @@ function render(dt){
     g.hit=true;SFX.slap();
     appEl.classList.remove("shake");void appEl.offsetWidth;appEl.classList.add("shake");
   }
-  const xy=BC.render({t:clock,yaw:g?g.face.yaw:Math.PI,coil:g?(g.face.coil||0):0,mode:g?g.face.mode:"away",
-    gag:puke?1:gag,puke,pukeT:g?(g.pukeE||0):0,hp:g?g.hp:0,pose:poseCur,poseT,count:cntNow>0?cntNow:0,
+  const xy=BC.render({t:clock,elapsed:g?g.t+Math.max(0,g.mob):0,press:g&&g.holding?g.prog:0,rec:g&&g.recovery,yaw:g?g.face.yaw:0,coil:g?(g.face.coil||0):0,mode:g?g.face.mode:"front",
+    act:g?g.actT:0,frantic:!!g?.frantic,mob:g?g.mob:-1,
+    gag:puke?1:gag,puke,pukeT:g?(g.pukeE||0):0,hp:g?g.hp:0,pose:poseCur,count:cntNow>0?cntNow:0,
     shockT:g&&g.shockT>0?1-g.shockT:-1,slapT:g?g.slapT:-1,flyT:g&&g.slapT>=.46?g.slapT-.46:-1,
     spit:g&&g.spitT>=0&&g.spitT<1.1?g.spitT/1.1:-1,puddle:g?(g.puddle||0):0,
     cry:g?(g.cry||0):0,crying:!!(g&&(g.pukeT>0||(g.spitT>=0&&g.spitT<1.1)))},dt);
@@ -1493,8 +1947,9 @@ function endGame(vomit){
   document.getElementById("endScore").textContent=G.score;
   document.getElementById("hold").classList.remove("cool");
   if(vomit){
-    G.pukeT=999;SFX.puke();G.cry=1;
-    G.endDelay=2.6;
+    document.getElementById("hud").classList.add("finished");
+    G.mob=0;G.pukeT=3.1;SFX.puke();G.cry=1;
+    G.endDelay=5.06;
   }else{SFX.quiet();G.endDelay=.52;}
 }
 let lastName=store("selflove_name");
@@ -1577,14 +2032,17 @@ document.getElementById("sndBtn").addEventListener("click",e=>{
   sndOn=!sndOn;e.currentTarget.textContent=sndOn?"🔊":"🔇";
   e.currentTarget.dataset.label=sndOn?"mute":"unmute";
   e.currentTarget.setAttribute("aria-label",SelfLoveLocale.text(e.currentTarget.dataset.label));
-  if(sndOn){ac();SFX.tick();}});
+  if(master)master.gain.setTargetAtTime(sndOn?1.25:0,now(),.012);
+  if(sndOn){ac();SFX.tick();}
+  if(G?.run && e.detail>0)holdBtn.focus({preventScroll:true});
+});
 
 // 오락실 링크에 초점이 있을 때 스페이스 키로 게임을 누르지 않는다.
 ['keydown','keyup'].forEach(type=>document.getElementById('arcadeLink').addEventListener(type,e=>{
   if(e.code==='Space')e.stopPropagation();
 }));
 
-buildLadder(); buildPatience();
+buildPatience();
 BC=buildBacon();if(ok3d)requestAnimationFrame(loop);
 /* ══════════ 우로보로스 — 붓으로 문지른 살색·보라 뱀 ══════════ */
 (function(){
