@@ -2042,6 +2042,7 @@ const P={watchMin:1.6,watchMax:3.4,leaveDur:0.6,awayMin:2.4,awayMax:4.8,awayFloo
   commitT:0.6,                                  // 보는 눈 앞에서 이만큼 껴안고 있어야 들킨다 (지난 판의 0.6초. 살짝 눌렀다 뗀 건 못 알아챈다)
   hugGrow:0.0147,wrapGrow:0.0156,               // 껴안고 있을 때 1초에 차는 양, 거기에 감은 깊이마다 더해지는 양
   hitGrow:0.002,wristGrow:0.05,                 // 제 머리를 때릴 때마다 0.2%, 안으려는 손을 붙잡아 말릴 때마다 5% 자란다. 버릴 방법은 없다
+  growMax:0.97,                                 // 그렇게 저절로 자라는 건 여기까지. 마지막은 직접 껴안아야 차고, 그때 엔딩이 시작된다
   urgeT0:10.5,urgeT1:4.8};   // 안지 않고 버틸 때 손목을 잡기까지의 시간
 const G={state:'title',t:0,hp:0,input:false,lockT:0,urge:0,gagT:0,shockT:0,shame:0,spitT:-9,cry:0,freeze:0,
   seen:true,hugOK:0,endT:0,overT:-1,firstHug:false,face:null,heave:0,lastHit:-9,sayT:0,sayGap:0,sus:0,green:0,holdT:0,reactT:-9,react:0,mvWant:false};
@@ -2180,7 +2181,7 @@ function placeSay(){
   sayEl.style.setProperty('--tx',clamp(x-left,18,w-18).toFixed(1)+'px');
 }
 // 때릴 때마다 (보는 눈 앞에서만): 세기는 자기애가 찬 만큼, 못 참는 만큼 세진다
-function grow(v,k){if(G.state!=='play'||END.phase!==0)return;fillTarget=Math.min(1,fillTarget+v);setFillUI();THROB.t=simT;THROB.k=k;}
+function grow(v,k){if(G.state!=='play'||END.phase!==0)return;fillTarget=Math.max(fillTarget,Math.min(P.growMax,fillTarget+v));setFillUI();THROB.t=simT;THROB.k=k;}
 function onHit(){
   const k=0.55+0.45*simFill+0.6*G.urge;SFX.hit(k);G.lastHit=simT;
   grow(P.hitGrow,0.15);buzz(k>1.2?34:k>0.8?26:18);
