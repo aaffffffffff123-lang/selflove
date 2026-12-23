@@ -1276,6 +1276,7 @@ function swapHand(h,nh){
 }
 const handL=buildHand('L',1.0,1.0);char.add(handL);handL.userData.hug=false;
 const handR=buildHand('R',0.10,0.10);char.add(handR);
+const gripHand=buildHand('L',0.50,0.48);gripHand.visible=false;char.add(gripHand);
 function placeHand(h,wrist,u,n){
   const uu=u.clone().normalize(),nn=n.clone().addScaledVector(uu,-n.dot(uu)).normalize();
   const x=new V3().crossVectors(uu,nn).normalize();
@@ -1315,6 +1316,43 @@ function swingArm(sh,E0,W0,E1,W1,k){
   const ua=lerp(u0[0],u1[0],k),ul=lerp(u0[1],u1[1],k),E=new V3(sh.x+Math.cos(ua)*ul,sh.y+Math.sin(ua)*ul,sh.z+lerp(u0[2],u1[2],k));
   const fa=lerp(f0[0],f1[0],k),fl=lerp(f0[1],f1[1],k);
   return[E,new V3(E.x+Math.cos(fa)*fl,E.y+Math.sin(fa)*fl,E.z+lerp(f0[2],f1[2],k))];
+}
+// 오른손이 왼쪽 어깨를 향한다. 왼손은 움직이는 오른쪽 손목 앞에 붙어서 함께 내려간다.
+function resistHug(ptsL,ptsR,sw,t){
+  const a=WRIST.time,b=smooth(0,1,WRIST.blend);
+  const reach=smooth(0,0.94,a),pull=smooth(1.36,1.69,a),release=smooth(1.86,2.20,a);
+  const struggle=smooth(1.02,1.15,a)*(1-smooth(1.32,1.48,a));
+  const jerk=Math.sin(t*49)*0.009*struggle;
+  const lag=0.018*Math.sin(Math.PI*smooth(1.68,1.91,a));
+  const R=reach*(1-release)*b,L=smooth(0.65,1.04,a)*(1-smooth(1.85,2.38,a))*b;
+  const extra=(sw-1)*0.095;
+  const re=new V3(-0.187-0.044*pull,0.716-0.106*pull,0.148+extra);
+  const rw=new V3(0.055-0.102*pull+jerk,0.894-0.294*pull+jerk+lag,0.182+extra+0.035*pull);
+  // 먼저 손을 몸 앞으로 꺼내면서 팔꿈치를 접는다.
+  const ep=outPoint(ptsR,0.55);
+  function outPoint(p,k){return p[Math.floor((AN-1)*k)].clone();}
+  ep.lerp(re,R);ep.x-=0.038*Math.sin(Math.PI*R);
+  const end=ptsR[AN-1].clone().lerp(rw,R);
+  end.z+=0.112*Math.sin(Math.PI*R);
+  end.x-=0.035*Math.sin(Math.PI*R);
+  const origin=shoulderAt(-1);
+  const pre=ep.clone().lerp(end,0.72);pre.y-=0.010*R;
+  const right=curvePts([origin,new V3(-0.19,0.903,HUNCH*0.95),ep,pre,end],AN);
+  if(R<0.28)for(let i=0;i<AN;i++)right[i].lerp(ptsR[i],1-smooth(0,0.28,R));
+  if(!L)return {left:ptsL,right,grip:0};
+  const n=AN-1,dir=end.clone().sub(right[n-4]).normalize();
+  const axis=new V3(-0.68-0.17*pull,0.73-0.20*pull,-0.10).normalize();
+  const grip=rw.clone().addScaledVector(dir,-0.036*sw);
+  grip.z+=0.047+0.051*(sw-1)+(0.008+0.012*(sw-1))*pull;
+  const lw=grip.clone().addScaledVector(axis,-0.035);
+  const le=new V3(0.245-0.025*pull,0.754-0.115*pull,0.174+extra);
+  const arc=Math.sin(Math.PI*L);
+  const elbow=outPoint(ptsL,0.5).lerp(le,L);elbow.x+=0.060*arc;elbow.z+=0.050*arc;
+  const tip=ptsL[n].clone().lerp(lw,L);tip.x+=0.103*arc;tip.z+=0.155*arc;
+  const guide=elbow.clone().lerp(tip,0.76).lerp(tip.clone().addScaledVector(axis,-0.046),L);
+  const left=curvePts([shoulderAt(1),new V3(0.190,0.903,HUNCH*0.95),elbow,guide,tip],AN);
+  if(L<0.28)for(let i=0;i<AN;i++)left[i].lerp(ptsL[i],1-smooth(0,0.28,L));
+  return {left,right,grip:L};
 }
 // 스스로 껴안기: w=0 이면 가슴을 감싸 안고, 1 이면 팔이 늘어나 몸통을 두 바퀴 넘게 감는다. 조일수록 살에 파묻힌다
 function hugArm(side,w,t,rad,sink){
@@ -1443,13 +1481,17 @@ function buildCharacter(f,t){
   const kDown=Math.max(st>0.001?smooth(0,0.5,st):0,hb>0.001?smooth(0,0.45,hb):0,smooth(0.05,0.8,pose.shame),smooth(0,0.6,pose.cover)),kWL=hb>0.001?smooth(0.38,1,hb):0,kWR=hb>0.001?smooth(0.06,0.9,hb):0;
   const sw2=(1+0.42*smooth(0.5,1,f))*(1+0.20*stx),thinA=s=>1-0.30*w*hb*smooth(0.03,0.2,s)*smooth(1.0,0.9,s),armRad=s=>ARM_R(s)*sw2*thinA(s);
   const o1=out(1);let ptsL=kDown>0?armPts(1,...swingArm(shoulderAt(1),E,Wr,o1[0],o1[1],kDown)):armPts(1,E,Wr),ptsR=armPts(-1,...out(-1));
-  if(hb>0.001){ptsL=wrapLerp(ptsL,hugArm(1,w,t,armRad,sinkA),kWL);ptsR=wrapLerp(ptsR,hugArm(-1,w,t,armRad,sinkA),kWR);}
+  let grip=0;
+  if(WRIST.time>=0&&WRIST.blend>0){
+    const p=resistHug(ptsL,ptsR,sw2,t);ptsL=p.left;ptsR=p.right;grip=p.grip;
+  }
+  if(hb>0.001){ptsL=wrapLerp(ptsL,hugArm(1,w,t,armRad,sinkA),lerp(kWL,hb,grip));ptsR=wrapLerp(ptsR,hugArm(-1,w,t,armRad,sinkA),kWR);}
   // 두 손으로 앞을 가린다 (팔은 내린 자리에서 몸 앞으로 모인다)
   const cvK=smooth(0.2,1,pose.cover);
   if(cvK>0.001){const cp=s=>armPts(s,new V3(s*0.203,0.655,0.080+0.02*cvK),new V3(s*(0.034+0.006*Math.sin(t*9)*pose.cry),0.452,0.170));const cL=cp(1),cR=cp(-1);
     ptsL=ptsL.map((p,i)=>p.clone().lerp(cL[i],cvK));ptsR=ptsR.map((p,i)=>p.clone().lerp(cR[i],cvK));}
   const aR=ptsL.map((_,i)=>armRad(i/(AN-1))),bR=ptsR.map((_,i)=>armRad(i/(AN-1)));
-  if(cvK>0.001&&hb<=0.001){keepOutAll(ptsL,aR,idxFrom(ptsL,0.06),0);keepOutAll(ptsR,bR,idxFrom(ptsR,0.06),0);}
+  if((cvK>0.001||WRIST.time>=0)&&hb<=0.001){keepOutAll(ptsL,aR,idxFrom(ptsL,0.06),0);keepOutAll(ptsR,bR,idxFrom(ptsR,0.06),0);}
   if(hb>0.001){const i0=idxFrom(ptsL,0.06),j0=idxFrom(ptsR,0.06);keepOutAll(ptsL,aR,i0,sinkA);keepOutAll(ptsR,bR,j0,sinkA);
     liftOver(ptsR,bR,ptsL,aR,1,0.003);}   // 엇갈리는 곳은 언제나 오른팔이 왼팔 위로 (오른쪽 옆구리에서는 오른팔 윗부분이 살짝 벌어져 왼팔이 그 밑으로 지나간다)
   const{X:aX,Z:aZ}=framesAlong(ptsL,ZA);armL.build(ptsL,aX,aZ,aR,aR);
@@ -1468,7 +1510,14 @@ function buildCharacter(f,t){
    const uL=new V3().subVectors(ptsL[n],ptsL[m]),uR=new V3().subVectors(ptsR[n],ptsR[m]);
    torsoCur(ptsL[n].y,_tr);const nL=palmN(uL,new V3(0,0,-1),new V3(ptsL[n].x,0,ptsL[n].z-_tr[2]).normalize().negate(),kWL);
    torsoCur(ptsR[n].y,_tr);const nR=palmN(uR,new V3(1,0,0.18).lerp(new V3(0,0,-1),cvK).normalize(),new V3(ptsR[n].x,0,ptsR[n].z-_tr[2]).normalize().negate(),kWR);
-   placeHand(handL,ptsL[n].clone().addScaledVector(uL.clone().normalize(),-0.006),uL,nL);
+   const grasp=grip*(1-hb)>0.44;
+   gripHand.visible=grasp;handL.visible=!grasp;
+   if(grasp)gripHand.scale.setScalar(1.10+0.76*(sw2-1));
+   if(WRIST.time>=0&&hb<0.25){
+     const turn=(1-smooth(0.01,0.25,hb))*smooth(0.12,0.79,WRIST.time)*(1-smooth(1.86,2.2,WRIST.time))*WRIST.blend;
+     nR.copy(palmN(uR,nR,new V3(0,0,-1),turn));
+   }
+   placeHand(grasp?gripHand:handL,ptsL[n].clone().addScaledVector(uL.clone().normalize(),-0.006),uL,nL);
    placeHand(handR,ptsR[n].clone().addScaledVector(uR.clone().normalize(),-0.006),uR,nR);
    if(hug!==handL.userData.hug){handL.userData.hug=hug;
      swapHand(handL,buildHand('L',hug?0.40:1.0,hug?0.25:1.0));swapHand(handR,buildHand('R',hug?0.22:0.10,hug?0.15:0.10));}}
@@ -1517,11 +1566,15 @@ function buildCharacter(f,t){
    const y0=lerp(0.566-0.004*imp,0.122,pe);BANDI.y=y0+0.012;BANDI.z=c[12].z;BANDI.rx=rx[12]+0.003;BANDI.rz=rz[12]+0.003;band.build([new V3(0,y0,c[12].z),new V3(0,y0+0.012,c[12].z),new V3(0,y0+0.024,c[12].z)],[XA,XA,XA],[ZA,ZA,ZA],
      [rx[12]+0.002,rx[12]+0.003,rx[12]+0.002],[rz[12]+0.002,rz[12]+0.003,rz[12]+0.002],[2.25,2.25,2.25]);}
   // 얼굴 — 보는 눈 앞에서는 불쌍한 척(눈꼬리가 처진 작대기 눈, 내려간 입)을 하다가 슬쩍 눈치를 본다. 껴안으면 눈이 감기고 웃는다
-  const bliss=smooth(0.15,0.85,hk),gl=pose.glance*(1-bliss),crying=pose.cry>0.45&&bliss<0.5,shut=(imp>0.35&&bliss<0.5)||crying,shK=smooth(0,1,pose.shame)*(1-bliss);
+  const bliss=smooth(0.15,0.85,hk),gl=pose.glance*(1-bliss),crying=pose.cry>0.45&&bliss<0.5,shut=(imp>0.35&&bliss<0.5)||crying||(WRIST.time>1.32&&WRIST.time<1.77&&WRIST.blend*(1-pose.hugK)>0.75),shK=smooth(0,1,pose.shame)*(1-bliss);
   const sob=crying?0.03*Math.max(0,Math.sin(t*7.3))**2:0;
   head.rotation.set(lerp(0.10+0.10*imp-0.08*gl,0.16,bliss)+0.40*shK+sob,lerp(0.10*gl,-0.10,bliss)+0.05*shK*Math.sin(t*0.9),lerp(-0.05+0.17*imp,0.24+0.03*Math.sin(t*1.3)*w,bliss)*(1-0.6*shK));
   head.position.x=lerp(-0.02*imp,-0.012,bliss);head.position.z+=0.035*shK;head.position.y-=0.010*shK;
-  const ex0=0.285,ey0=-0.155,gx=0.085*gl,gy=0.05*gl-0.035*shK;
+  const lookHand=(1-pose.hugK)*smooth(0.13,0.64,WRIST.time)*(1-smooth(1.8,2.20,WRIST.time))*WRIST.blend;
+  const pullHand=(1-pose.hugK)*smooth(1.29,1.56,WRIST.time)*(1-smooth(1.75,2.16,WRIST.time))*WRIST.blend;
+  head.rotation.x+=0.19*lookHand+0.075*pullHand;
+  head.rotation.z+=0.10*lookHand-0.14*pullHand;
+  const ex0=0.285,ey0=-0.155,gx=0.085*gl*(1-lookHand),gy=0.05*gl-0.035*shK-0.073*lookHand;
   for(const e of eyes){
     const vis=bliss<0.5&&!shut;e.m.visible=vis;if(!vis)continue;
     const p=onHead(e.s*ex0+gx,ey0+gy,-0.0012);e.m.position.copy(p);
@@ -1531,7 +1584,7 @@ function buildCharacter(f,t){
   lidL.mesh.visible=lidR.mesh.visible=bliss>=0.5||shut;
   if(bliss>=0.5){const a=0.072+0.012*st,r=0.0066+0.0025*st,lp=s=>[[s*(ex0-a),ey0-0.014],[s*ex0,ey0+0.030+0.012*st],[s*(ex0+a),ey0-0.014]];strokeOnHead(lidL,lp(1),r,0.3);strokeOnHead(lidR,lp(-1),r,0.3);}
   else if(shut){const lp=s=>[[s*(ex0+0.055),ey0+0.036],[s*(ex0-0.04),ey0],[s*(ex0+0.055),ey0-0.036]];strokeOnHead(lidL,lp(1),0.0066,0.3);strokeOnHead(lidR,lp(-1),0.0066,0.3);}
-  {const smk=pose.smirk*(1-bliss)*(gl>0.5?0.35:1),gasp=(shut&&!crying)||((st>0.3||PRES>0.55)&&bliss<0.5&&!crying),sm=lerp(lerp(lerp(-1,0.55,smk),1,bliss)*(st>0.3&&bliss<0.5?0.2:1),0,pose.blank),wob=(1-bliss)*(1-pose.blank)*(0.006+0.010*smk)*Math.sin(t*(7.0+9*smk)),my=-0.47,hwid=lerp(0.050,0.072+0.035*st,bliss)*(gasp?0.65:1);
+  {const smk=pose.smirk*(1-bliss)*(1-smooth(0.89,1.06,WRIST.time)*WRIST.blend)*(gl>0.5?0.35:1),gasp=(shut&&!crying)||((st>0.3||PRES>0.55)&&bliss<0.5&&!crying),sm=lerp(lerp(lerp(-1,0.55,smk),1,bliss)*(st>0.3&&bliss<0.5?0.2:1),0,pose.blank),wob=(1-bliss)*(1-pose.blank)*(0.006+0.010*smk)*Math.sin(t*(7.0+9*smk)),my=-0.47,hwid=lerp(0.050,0.072+0.035*st,bliss)*(gasp?0.65:1);
    if(crying){ // 우는 입: 아래로 처진 활 모양이 떨린다
      const q=0.004*Math.sin(t*23),o=0.012*Math.max(0,Math.sin(t*7.3));strokeOnHead(mouth,[[-0.058,my-0.022],[-0.030,my+0.006+q],[0,my+0.014+o],[0.030,my+0.006-q],[0.058,my-0.022]],0.0082,0.4);}
    else if(gasp&&!shut){ // 숨이 막혀 벌어진 작은 'o' (압력이 오를수록 커진다)
@@ -1540,7 +1593,7 @@ function buildCharacter(f,t){
    else strokeOnHead(mouth,[[-hwid,my+(0.014+0.018*st)*sm],[-hwid*0.5,my-0.004*sm+wob],[0,my-(0.010+0.015*st)*sm],[hwid*0.5,my-0.004*sm-wob],[hwid,my+(0.014+0.018*st)*sm]],gasp?0.0085:0.0064+0.002*st,0.5);}
   head.updateMatrix();updateHeadLumps();
   for(const h of hairs)buildHair(h);
-  blushMat.uniforms.uA.value=Math.max(bliss*(0.55+0.45*smooth(0,1,w)),0.75*pose.smirk*(1-bliss),0.35*pose.cry);
+  blushMat.uniforms.uA.value=Math.max(bliss*(0.55+0.45*smooth(0,1,w)),(0.75+0.25*lookHand)*pose.smirk*(1-bliss),0.35*pose.cry);
   for(const b of blush){b.m.visible=bliss>0.02||pose.smirk>0.02||pose.cry>0.05;if(!b.m.visible)continue;
     const p=onHead(b.s*0.47,ey0-0.17,0.004);b.m.position.copy(p);b.m.quaternion.setFromUnitVectors(ZA,p.clone().normalize());b.m.scale.set(0.105,0.060,1);}
 }
@@ -1843,7 +1896,7 @@ const SFX={
   caught(cost){play('caught',0.95);play('gag'+(Math.random()<0.5?0:1),0.9,rnd(0.95,1.05),0.42);if(cost>1)play('gag1',0.7,0.92,0.95);},
   spit(){play('spit',0.85,rnd(0.95,1.05));},
   splat(k=0.6){play('splat',0.5+0.5*k,rnd(0.9,1.1));},
-  snap(){play('snap',0.9);},
+  wrist(){play('snap',0.42,1.10);},
   strain(){play('strain',0.8);},
   pop(){play('pop',1.0);},
   heart(){play('heart',0.75);},
@@ -1863,11 +1916,11 @@ const SFX={
 const DEV=Q.has('dev');
 // 얼굴 박자는 지난 판(배포판) 그대로. 다만 어려워지는 건 시간이 아니라 자기애가 찬 만큼이다
 const P={watchMin:1.6,watchMax:3.4,leaveDur:0.6,awayMin:2.4,awayMax:4.8,awayFloorMin:0.9,awayFloorMax:2.6,
-  windDur:0.99,windFloor:0.26,turnDur:0.96,turnFloor:0.57,fakeBack:0.15,fakeBackMax:0.55,fakeAway:0.18,fakeAwayMax:0.45,
+  windDur:0.99,windFloor:0.36,turnDur:0.96,turnFloor:0.57,fakeBack:0.15,fakeBackMax:0.55,fakeAway:0.18,fakeAwayMax:0.45,
   catchAngle:0.62,patience:5,topCost:2,gagLock:1.55,
   commitT:0.6,                                  // 보는 눈 앞에서 이만큼 껴안고 있어야 들킨다 (지난 판의 0.6초. 살짝 눌렀다 뗀 건 못 알아챈다)
-  urgeT0:10.5,urgeT1:4.8,forceDur:1.25};   // 0.6초 봐주기가 생긴 만큼 얼굴이 조금 빨리 돌고, 못 참는 게 조금 빨리 온다 (모의 플레이로 지난 난이도에 맞춤)
-const G={state:'title',t:0,hp:0,input:false,lockT:0,force:0,urge:0,gagT:0,shockT:0,shame:0,spitT:-9,cry:0,freeze:0,
+  urgeT0:10.5,urgeT1:4.8};   // 안지 않고 버틸 때 손목을 잡기까지의 시간
+const G={state:'title',t:0,hp:0,input:false,lockT:0,urge:0,gagT:0,shockT:0,shame:0,spitT:-9,cry:0,freeze:0,
   seen:true,hugOK:0,endT:0,overT:-1,firstHug:false,face:null,heave:0,lastHit:-9,sayT:0,sayGap:0,sus:0,green:0,holdT:0,reactT:-9,react:0,mvWant:false};
 function wrapA(a){a=a%(Math.PI*2);if(a>Math.PI)a-=Math.PI*2;if(a<-Math.PI)a+=Math.PI*2;return a;}
 function ramp(){return smooth(0.12,0.92,simFill);}
@@ -2009,12 +2062,33 @@ function onHit(){
 }
 
 /* ───────────── 못 참는 자기애 ───────────── */
+// 손목을 붙잡는 동작만 재생한다. 입력, 포옹 깊이, 들킴 판정에 관여하지 않는다.
+const WRIST={time:-1,blend:0,gripAt:1.04,finish:2.44,exit:false};
+function clearWrist(){WRIST.time=-1;WRIST.blend=0;WRIST.exit=false;}
 function stepUrge(dt){
+  const a=WRIST;
+  if(G.state!=='play'||END.phase>0){clearWrist();G.urge=Math.max(0,G.urge-dt*0.5);return;}
+  if(a.time>=0){
+    if(G.input||G.lockT>0)a.exit=true;
+    if(a.exit){
+      // 무슨 자세에서든 입력은 바로 받고, 남은 연출만 짧게 걷어 낸다.
+      if(!G.input)a.blend=Math.max(0,a.blend-dt/0.18);
+      G.urge=Math.max(0,G.urge-dt*2.8);
+      if(!a.blend||pose.hugK>=0.999)clearWrist();
+      return;
+    }
+    const prev=a.time;a.time+=dt;
+    if(prev<a.gripAt&&a.time>=a.gripAt)SFX.wrist();
+    G.urge=1-smooth(1.35,2.28,a.time);
+    if(a.time>=a.finish)clearWrist();
+    return;
+  }
   const hugging=pose.hugK>=0.95||depth>0.05;
-  if(G.state!=='play'||END.phase>0){G.urge=Math.max(0,G.urge-dt*0.5);return;}
   if(hugging)G.urge=Math.max(0,G.urge-dt*(0.35+0.5*depth));
-  else if(G.lockT<=0&&G.force<=0)G.urge=Math.min(1,G.urge+dt/lerp(P.urgeT0,P.urgeT1,ramp()));
-  if(G.urge>=1&&G.force<=0&&G.lockT<=0){G.force=P.forceDur;G.urge=0.35;SFX.snap();}
+  else if(G.lockT<=0&&!G.input)G.urge=Math.min(1,G.urge+dt/lerp(P.urgeT0,P.urgeT1,ramp()));
+  if(G.urge>=1&&G.lockT<=0&&!G.input&&pose.hugK<=0.001&&depth===0){
+    a.time=0;a.blend=1;a.exit=false;
+  }
 }
 
 /* ───────────── 웅덩이·침·토 ───────────── */
@@ -2077,8 +2151,9 @@ const vigEl=$('#vig');
 
 /* 들켰다 */
 function caught(){
+  clearWrist();
   const cost=depth>1.2?P.topCost:1;G.hp=Math.min(P.patience,G.hp+cost);
-  G.freeze=0.16;G.gagT=1.5;G.shockT=0.9;G.lockT=P.gagLock;G.force=0;G.input=false;G.shame=0;G.urge=Math.max(0,G.urge-0.4);G.sus=0;G.holdT=0;G.reactT=0;
+  G.freeze=0.16;G.gagT=1.5;G.shockT=0.9;G.lockT=P.gagLock;G.input=false;G.shame=0;G.urge=Math.max(0,G.urge-0.4);G.sus=0;G.holdT=0;G.reactT=0;
   unsay();drawPatience();bump(patEl,'hit');bump($('#flash'),'on');bump($('#app'),'shake');SFX.caught(cost);
   const f=G.face;f.mode='front';f.t=0;f.peeks=0;drawWatch(f);f.wait+=0.6;
   if(G.hp>=P.patience){startCaughtEnding();return;}
@@ -2088,13 +2163,12 @@ function caught(){
 function gameStep(dt){
   G.t+=dt;
   if(G.lockT>0)G.lockT-=dt;if(G.gagT>0)G.gagT-=dt;if(G.shockT>0)G.shockT-=dt;
-  if(G.force>0)G.force-=dt;
   stepFace(dt);
   const f=G.face,a=Math.abs(wrapA(f.yaw));
   G.seen=a<1.45;const watching=a<P.catchAngle;
-  // 누르는 손: 헛구역질 동안은 못 누르고, 못 참으면 저절로 감긴다
+  // 포옹은 직접 누를 때만. 끝까지 채운 뒤에는 손을 떼어도 안고 있는다.
   const play=G.state==='play';
-  holding=END.phase===1||(play||G.state==='title')&&(G.force>0||(G.input&&G.lockT<=0&&play));
+  holding=END.phase===1||(play&&G.input&&G.lockT<=0);
   // 들킴 (지난 판의 규칙): 0.6초 넘게 누르고 있던 껴안기만 들킨다 — 살짝 눌렀다 뗀 건 못 알아챈다.
   // 다만 다리까지 감은 껴안기는 푸는 동안에도 들키고, 짧게 여러 번 누르면 보는 눈 앞에서 껴안은 시간이 쌓여 들킨다
   if(holding)G.holdT+=dt;else if(pose.hugK<0.3&&depth<=0.02)G.holdT=0;
@@ -2114,12 +2188,12 @@ function gameStep(dt){
   if(G.state==='caught')stepCaught(dt);
   stepPuddles(dt);stepTears(dt);
   if(G.sayGap>0)G.sayGap-=dt;
-  if(sayOn){sayLeft-=dt;if(sayLeft<=0||!G.seen||pose.hugK>0.3||G.shame>0.5){unsay();G.sayGap=0.5+Math.random()*0.6;}}
+  if(sayOn){sayLeft-=dt;if(sayLeft<=0||WRIST.time>=0.60||!G.seen||pose.hugK>0.3||G.shame>0.5){unsay();G.sayGap=0.5+Math.random()*0.6;}}
   // 첫 안내는 처음 껴안을 때까지
   if(play&&!G.firstHug&&pose.hugK>0.95){G.firstHug=true;$('#hint').classList.add('gone');}
   if(!play&&G.state!=='title')$('#hint').classList.add('gone');
   // 못 참는 정도: 떨림·얼굴 화끈·심장 소리
-  pose.trem=smooth(0.35,1,G.urge)*(G.force>0?0:1);pose.smirk=smooth(0.25,0.95,G.urge)*(play?1:0);
+  pose.trem=smooth(0.35,1,G.urge);pose.smirk=smooth(0.25,0.95,G.urge)*(play?1:0);
   pose.shame+=(G.shame-pose.shame)*Math.min(1,dt*(G.shame>pose.shame?10:2.5));
   pose.cry+=(G.cry-pose.cry)*Math.min(1,dt*4);
   vigEl.style.opacity=(0.85*smooth(0.45,1,G.urge)*(0.55+0.45*beatEnv(simT))).toFixed(3);
@@ -2129,14 +2203,14 @@ function startGame(){
   const focused=document.activeElement;
   if(focused===$('#ouro')||focused===$('#btnRetry'))focused.blur();
   cancelInput();ensureAudio();resetAll();clearPuddles();resetCrowd();
-  Object.assign(G,{state:'play',t:0,hp:0,input:false,lockT:0,force:0,urge:0,gagT:0,shockT:0,shame:0,spitT:-9,cry:0,freeze:0,heave:0,vomit:0,rise:0,vlean:0,endT:0,overT:-1,firstHug:false,face:newFace(),sayGap:1.2,sus:0,green:0,holdT:0,reactT:-9,react:0,mvWant:false});
+  Object.assign(G,{state:'play',t:0,hp:0,input:false,lockT:0,urge:0,gagT:0,shockT:0,shame:0,spitT:-9,cry:0,freeze:0,heave:0,vomit:0,rise:0,vlean:0,endT:0,overT:-1,firstHug:false,face:newFace(),sayGap:1.2,sus:0,green:0,holdT:0,reactT:-9,react:0,mvWant:false});
   MV.on=false;hideVomStream();
   W.disg=0;W.mo=0;W.sq=0;W.green=0;drawPatience();unsay();
   $('#ovTitle').classList.add('hide');$('#ovEnd').classList.add('hide');$('#hint').classList.remove('gone');$('#hint').classList.add('show');
   document.body.classList.add('playing');BGM.play();CAM.tt=0;
 }
 function showEnd(){if(G.overT>=0)return;G.overT=0;$('#ovEnd').classList.remove('hide');document.body.classList.remove('playing');}
-function toTitle(){CAM.tt=1;resetAll();clearPuddles();resetCrowd();Object.assign(G,{state:'title',hp:0,face:newFace(),shame:0,cry:0,urge:0,force:0,input:false});G.face.wait=1e9;drawPatience();
+function toTitle(){CAM.tt=1;resetAll();clearPuddles();resetCrowd();Object.assign(G,{state:'title',hp:0,face:newFace(),shame:0,cry:0,urge:0,input:false});G.face.wait=1e9;drawPatience();
   unsay();$('#hint').classList.remove('show');document.body.classList.remove('playing');
   $('#ovTitle').classList.remove('hide');$('#ovEnd').classList.add('hide');}
 
@@ -2468,7 +2542,7 @@ function stepDeflate(dt){
 
 /* ───────────── 흐름 ───────────── */
 function startCaughtEnding(){
-  buildCrowd();G.state='caught';G.endT=0;G.input=false;G.force=0;G.cry=0;G.shame=0;G.vomit=0;G.heave=0;G.rise=0;G.vlean=0;G.react=0;G.reactT=-9;G.mvWant=false;MV.on=false;hideVomStream();
+  buildCrowd();G.state='caught';G.endT=0;G.input=false;G.cry=0;G.shame=0;G.vomit=0;G.heave=0;G.rise=0;G.vlean=0;G.react=0;G.reactT=-9;G.mvWant=false;MV.on=false;hideVomStream();
   CROWD.on=true;CROWD.laugh=0;CROWD.t=0;CROWD.ev={};CROWD.focus=0;
   for(const c of CROWD.faces)c.f.g.visible=false;for(const r of CROWD.arms)r.a.show(false);
   BGM.duck(0.25,2.0);
@@ -2612,10 +2686,11 @@ function applyDepth(){
 }
 // 가득 찬 순간부터 마지막 한 번은 돌아봐도 풀지 않는다.
 function startLastHug(){
+  clearWrist();
   END.phase=1;END.t=0;END.strain=0;END.hush=false;
   END.fromYaw=G.face.yaw;END.fromDepth=depth;
   END.toDepth=depth>1.4?Math.max(3.38,depth):Math.max(1.16,depth);
-  G.input=false;G.urge=0;G.force=0;G.sus=0;G.shame=0;G.face.mode='last';
+  G.input=false;G.urge=0;G.sus=0;G.shame=0;G.face.mode='last';
   G.face.coil=0;G.firstHug=true;holding=true;pose.impact=pose.impactV=0;
   unsay();$('#hint').classList.add('gone');document.body.classList.remove('playing');
   SFX.strain();BGM.duck(0.20,1.8);
@@ -2665,14 +2740,13 @@ function advance(dt,simOn=true){
     else if(holding){if(pose.hugK>0.9)depth=Math.min(4,depth+dt/WIND[Math.min(3,Math.floor(depth))]);
       // 포옹이 성립하고 시선이 비켜난 시간만 쌓는다. 손을 떼고 푸는 동안에는 늘지 않는다.
       if(G.state==='play'&&END.phase===0&&!G.seen&&pose.hugK>=0.95&&G.holdT>=0.34){
-        fillTarget=Math.min(1,fillTarget+dt*(0.016+0.017*depth)*(G.force>0?0.5:1));
+        fillTarget=Math.min(1,fillTarget+dt*(0.016+0.017*depth));
         setFillUI();
       }}
     else if(depth>0)depth=Math.max(0,depth-dt*shock/(lerp(0.78,0.95,ramp())*UNW[Math.min(3,Math.max(0,Math.ceil(depth)-1))]));
     {const ds=Math.floor(depth);if(ds!==lastDepthStep){if(ds>lastDepthStep&&holding&&END.phase===0)SFX.wrap(ds);lastDepthStep=ds;}}
     const wasK=pose.hugK;
-    pose.hugK=clamp(pose.hugK+(holding||depth>0.02?(G.force>0?1/0.16:1/0.34):-1/0.25)*dt*shock,0,1);   // 못 참고 저절로 감길 때는 확 감긴다   // 껴안으러 가는 데 0.34초 (팔이 내려왔다가 몸 앞으로 돌아 감기는 게 보이게)
-    if(!holding&&depth<=0.02&&G.state==='play'&&G.force<=0&&G.lockT<=0)pose.hugK=Math.max(pose.hugK,0.22*smooth(0.70,1,G.urge)*Math.max(0,Math.sin(simT*8.5))**2);   // 못 참을수록 팔이 저절로 움찔거린다 (들키는 선 0.3 아래)
+    pose.hugK=clamp(pose.hugK+(holding||depth>0.02?1/0.34:-1/0.25)*dt*shock,0,1);
     if(wasK<0.85&&pose.hugK>=0.85)SFX.hug();else if(wasK>0.5&&pose.hugK<=0.5)SFX.unhug();
     if(DEF.on)stepDeflate(dt);
     else simFill+=clamp(fillTarget-simFill,-0.3*dt,(rush?(simFill<0.8?0.16:0.07):0.10)*dt);   // 다 찰 무렵은 천천히 (꽉 차 가는 게 보이게)
@@ -2693,7 +2767,8 @@ function advance(dt,simOn=true){
   if(Math.floor(beatClock)>beatN){beatN=Math.floor(beatClock);beatT=simT;pump(0.00022+0.0004*simFill+0.00035*PRES+0.0003*G.urge);if(!END.hush&&(G.urge>0.4||pose.hugK>0.5||PRES>0.2))SFX.beat(Math.max(smooth(0.4,1,G.urge),0.5*pose.hugK*smooth(1,4,depth),PRES));}
   // 얼굴이 쳐다보면 곧바로 자기혐오 (들킨 뒤에도 멋쩍게). 들킨 엔딩도 팬티가 내려가기 전까지는 계속 때린다
   const endPerf=G.state==='caught'&&!(CROWD.ev&&CROWD.ev.cover);
-  const perform=((G.state==='play'||G.state==='title')&&G.seen||endPerf)&&pose.hugK<0.3&&st<0.05;
+  const stopHit=WRIST.time>=0.60&&WRIST.time<2.31;
+  const perform=!stopHit&&((G.state==='play'||G.state==='title')&&G.seen||endPerf)&&pose.hugK<0.3&&st<0.05;
   if(perform&&!wasPerf){const p0=((beatClock/2+0.62+bonkOff)%1+1)%1;bonkOff+=0.40-p0;}   // 팔을 든 데서 시작해 곧장 내려친다
   wasPerf=perform;
   pose.bonkAmp+=((perform?1:0)-pose.bonkAmp)*Math.min(1,dt*(perform?16:6));
@@ -2701,7 +2776,7 @@ function advance(dt,simOn=true){
     const ph=((beatClock/2+0.62+bonkOff)%1+1)%1;
     const rc2=ph<0.55?smooth(0,0.5,ph):ph<0.62?1-smooth(0.55,0.62,ph):0.15*smooth(0.75,1,ph);
     pose.bonk=lerp(0.5,rc2,pose.bonkAmp);
-    if(lastPh<0.62&&ph>=0.62&&pose.bonkAmp>0.7){const k=1+0.6*simFill+0.9*G.urge;pose.impactV=Math.min(1.6,k);jolt(0.0016*k,0.0006*k,0.6);for(const h of hairs)h.v+=(0.55+0.3*hash11(h.k+simT))*k;onHit();}
+    if(!stopHit&&lastPh<0.62&&ph>=0.62&&pose.bonkAmp>0.7){const k=1+0.6*simFill+0.9*G.urge;pose.impactV=Math.min(1.6,k);jolt(0.0016*k,0.0006*k,0.6);for(const h of hairs)h.v+=(0.55+0.3*hash11(h.k+simT))*k;onHit();}
     lastPh=ph;
     pose.glance=perform?smooth(0.08,0.25,ph)*(1-smooth(0.40,0.52,ph)):lerp(pose.glance,pose.hugK>0.3||st>0.05||G.shame>0.3?0:1,Math.min(1,dt*4));
     pose.impact=pose.impactV*(pose.hugK<0.5?1:0);pose.impactV=Math.max(0,pose.impactV-dt*5);
@@ -2773,14 +2848,14 @@ function advanceEnd(dt){
   stepPuddles(dt);simStep(1);
   if(t>END_T+1.6&&!STILL)showEnd();
 }
-function resetAll(){GH.s=0;
+function resetAll(){clearWrist();GH.s=0;
   restoreEffects();END.hush=false;lastDepthStep=0;wBlink=2;
   pose.impact=pose.impactV=0;W.yaw=0;W.lid=0.3;W.gy=-0.10;
   vigEl.style.opacity='0';
   PRES=0;END.phase=0;END.on=false;END.t=0;END.e=0;END.tau=1;END.puff=0;END.core=0;END.hk=0;END.tDone=-1;END.strain=0;rush=false;HC=0.09;CAM.kick=0;
   heartGeo.attributes.aAO.array.fill(1);heartGeo.attributes.aTone.array.fill(0);heartGeo.attributes.aAO.needsUpdate=true;heartGeo.attributes.aTone.needsUpdate=true;
   inner.add(innerG);tubeMesh.material=massMat;heartMesh.material=heartMat;
-  for(const ch of char.children)ch.visible=true;
+  for(const ch of char.children)ch.visible=ch!==gripHand;
   char.position.set(0,0,0);char.rotation.set(0,0,0);char.scale.set(1,1,1);
   shardG.visible=false;CAM.out=0;CAM.zoom=0;CAM.crane=0;
   depth=0;holding=false;pose.hugK=0;dropY=0;dropV=0;
@@ -2872,7 +2947,7 @@ window.LT={get fill(){return simFill},get n(){return SN},get depth(){return dept
   ev(src){return eval(src);},   // 확인용: 모듈 안에서 식을 계산
   press(on){G.input=!!on;},rush(){rush=true;fillTarget=1;},jpg(q){return canvas.toDataURL('image/jpeg',q||0.85);},
   start(){startGame();},caught(){caught();},lose(){G.hp=P.patience-1;caught();},
-  get g(){const f=G.face;return{st:G.state,t:+G.t.toFixed(2),hp:G.hp,urge:+G.urge.toFixed(2),force:+G.force.toFixed(2),lock:+G.lockT.toFixed(2),mode:f.mode,yaw:+wrapA(f.yaw).toFixed(2),fill:+simFill.toFixed(3),depth:+depth.toFixed(2),hugK:+pose.hugK.toFixed(2),seen:G.seen,endT:+(G.endT||0).toFixed(2),over:G.overT,sus:+G.sus.toFixed(2)};},
+  get g(){const f=G.face;return{st:G.state,t:+G.t.toFixed(2),hp:G.hp,urge:+G.urge.toFixed(2),force:0,wrist:+WRIST.time.toFixed(2),lock:+G.lockT.toFixed(2),mode:f.mode,yaw:+wrapA(f.yaw).toFixed(2),fill:+simFill.toFixed(3),depth:+depth.toFixed(2),hugK:+pose.hugK.toFixed(2),seen:G.seen,endT:+(G.endT||0).toFixed(2),over:G.overT,sus:+G.sus.toFixed(2)};},
   // 촬영: 1/30초씩 넘기며(봇이 누르고 뗀다) 그림을 그린다
   film(n,bot){let out=0;for(let k=0;k<n;k++){window.FILMT=(window.FILMT||0)+1/30;if(bot)botStep();for(let j=0;j<2;j++){let d=1/60;if(G.freeze>0){G.freeze-=d;d*=0.08;}advance(d);}}draw();return window.FILMT;},
   run(sec,draws){endArmed=true;const t0=performance.now();for(let k=0,n=Math.round(sec*60);k<n;k++){let d=1/60;if(G.freeze>0){G.freeze-=d;d*=0.08;}advance(d);if(draws&&k%draws===0)draw();}draw();return Math.round(performance.now()-t0);}};
