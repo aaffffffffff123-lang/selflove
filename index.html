@@ -444,6 +444,11 @@ class GC{
     this.R=n+this.cs+this.ce;
     const nv=this.R*M;
     this.P=new Float32Array(nv*3);this.B=new Float32Array(nv*3);this.N=new Float32Array(nv*3);this.NB=new Float32Array(nv*3);
+    if(!this.open){
+      this.ringX=new Float64Array(M);this.ringZ=new Float64Array(M);
+      for(let j=0;j<M;j++){const th=6.283185307*j/M;this.ringX[j]=Math.cos(th);this.ringZ[j]=Math.sin(th);}
+      this.ringShapes=[];
+    }
     this.cen=new Float32Array(this.R*3);this.tan=new Float32Array(this.R*3);
     const g=new THREE.BufferGeometry();
     this.pa=new THREE.BufferAttribute(this.P,3).setUsage(THREE.DynamicDrawUsage);
@@ -461,10 +466,26 @@ class GC{
     const put=(c,x,z,rx,rz,ex,a0,a1,t)=>{
       const o=ri*M*3;cen[ri*3]=c.x;cen[ri*3+1]=c.y;cen[ri*3+2]=c.z;tan[ri*3]=t.x;tan[ri*3+1]=t.y;tan[ri*3+2]=t.z;
       const pe=2/(ex||2);
+      // 같은 단면을 쓰는 동안에는 각도와 지수를 다시 계산하지 않는다.
+      let cx=this.ringX,sz=this.ringZ;
+      if(!open&&pe!==1){
+        let row=this.ringShapes[ri];
+        if(!row)row=this.ringShapes[ri]={x:new Float64Array(M),z:new Float64Array(M),pe:0};
+        if(row.pe!==pe){
+          for(let j=0;j<M;j++){
+            row.x[j]=Math.sign(cx[j])*Math.pow(Math.abs(cx[j]),pe);
+            row.z[j]=Math.sign(sz[j])*Math.pow(Math.abs(sz[j]),pe);
+          }
+          row.pe=pe;
+        }
+        cx=row.x;sz=row.z;
+      }
       for(let j=0;j<M;j++){
-        const th=open?a0+(a1-a0)*j/(M-1):6.283185307*j/M;
-        let cc=Math.cos(th),ss=Math.sin(th);
-        if(pe!==1){cc=Math.sign(cc)*Math.pow(Math.abs(cc),pe);ss=Math.sign(ss)*Math.pow(Math.abs(ss),pe);}
+        let cc,ss;
+        if(open){
+          const th=a0+(a1-a0)*j/(M-1);cc=Math.cos(th);ss=Math.sin(th);
+          if(pe!==1){cc=Math.sign(cc)*Math.pow(Math.abs(cc),pe);ss=Math.sign(ss)*Math.pow(Math.abs(ss),pe);}
+        }else{cc=cx[j];ss=sz[j];}
         cc*=rx;ss*=rz;
         B[o+j*3]=c.x+x.x*cc+z.x*ss;B[o+j*3+1]=c.y+x.y*cc+z.y*ss;B[o+j*3+2]=c.z+x.z*cc+z.z*ss;
       }
@@ -508,10 +529,10 @@ class GC{
         const sx=P[a]-P[b],sy=P[a+1]-P[b+1],sz=P[a+2]-P[b+2];
         const tx=P[c]-P[d],ty=P[c+1]-P[d+1],tz=P[c+2]-P[d+2];
         let nx=sy*tz-sz*ty,ny=sz*tx-sx*tz,nz=sx*ty-sy*tx;
-        let L=Math.hypot(nx,ny,nz);
+        let L=Math.sqrt(nx*nx+ny*ny+nz*nz);
         const rx=P[o]-cen[i*3],ry=P[o+1]-cen[i*3+1],rz=P[o+2]-cen[i*3+2];
         if(L<1e-12){const s=i<R/2?-1:1;nx=tan[i*3]*s;ny=tan[i*3+1]*s;nz=tan[i*3+2]*s;L=1;}
-        else if(Math.hypot(rx,ry,rz)>1e-7&&nx*rx+ny*ry+nz*rz<0){nx=-nx;ny=-ny;nz=-nz;}
+        else if(rx*rx+ry*ry+rz*rz>1e-14&&nx*rx+ny*ry+nz*rz<0){nx=-nx;ny=-ny;nz=-nz;}
         N[o]=nx/L;N[o+1]=ny/L;N[o+2]=nz/L;
       }
     }
@@ -541,9 +562,20 @@ const NMAX=2600,F1=0.26,F2=0.44,TWO_PI=Math.PI*2;
 // 압력: 80%부터 차오르기 시작해 다 찬 뒤 버티는 동안 끝까지 오른다 (0~1). 살이 울퉁불퉁해지고, 속이 꿈틀대고, 머리가 부푼다
 let PRES=0,LUMP_T=0;
 function h3(i,j,k){let n=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(k,1274126177);n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;return (n&0xffff)/32767.5-1;}
-function vnoise3(x,y,z){const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),fx=x-i,fy=y-j,fz=z-k,ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy),uz=fz*fz*(3-2*fz);
-  const a=lerp(h3(i,j,k),h3(i+1,j,k),ux),b=lerp(h3(i,j+1,k),h3(i+1,j+1,k),ux),c=lerp(h3(i,j,k+1),h3(i+1,j,k+1),ux),d=lerp(h3(i,j+1,k+1),h3(i+1,j+1,k+1),ux);
-  return lerp(lerp(a,b,uy),lerp(c,d,uy),uz);}
+// 이웃 꼭짓점이 같은 잡음 칸에 있을 때 모서리 여덟 개를 재사용한다.
+const noiseKeys=new Float64Array(4096).fill(NaN),noiseField=new Float64Array(4096*8);
+function vnoise3(x,y,z){
+  const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),fx=x-i,fy=y-j,fz=z-k;
+  const ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy),uz=fz*fz*(3-2*fz);
+  const cell=((i&15)<<8)|((j&15)<<4)|(k&15),key=i*4294967296+j*65536+k,n=cell*8,g=noiseField;
+  if(noiseKeys[cell]!==key){
+    noiseKeys[cell]=key;
+    g[n]=h3(i,j,k);g[n+1]=h3(i+1,j,k);g[n+2]=h3(i,j+1,k);g[n+3]=h3(i+1,j+1,k);
+    g[n+4]=h3(i,j,k+1);g[n+5]=h3(i+1,j,k+1);g[n+6]=h3(i,j+1,k+1);g[n+7]=h3(i+1,j+1,k+1);
+  }
+  const a=lerp(g[n],g[n+1],ux),b=lerp(g[n+2],g[n+3],ux),c=lerp(g[n+4],g[n+5],ux),d=lerp(g[n+6],g[n+7],ux);
+  return lerp(lerp(a,b,uy),lerp(c,d,uy),uz);
+}
 // 속에서 밀어 올리는 혹: 시간에 따라 자리를 옮겨 다닌다
 const LUMP_A=0.026;
 function lump(x,y,z){const t=LUMP_T,n1=vnoise3(x*15+t*0.9,y*15-t*1.2,z*15+t*0.7),n2=Math.sin(x*61+t*1.7)*Math.sin(y*57-t*1.3)*Math.sin(z*59+t*1.1);
@@ -611,7 +643,7 @@ function initSim(){
     SP[o]=0.026+hv[0]*S;SP[o+1]=0.862+hv[1]*S;SP[o+2]=0.07;SQ[o]=SP[o];SQ[o+1]=SP[o+1];SQ[o+2]=SP[o+2];SLF[i]=1;BA[i]=0;}
   restLen=lenFor(0)/SN;setRadii(0);
 }
-function segLen(i){const j=(i+1)%SN;return Math.hypot(SP[j*3]-SP[i*3],SP[j*3+1]-SP[i*3+1],SP[j*3+2]-SP[i*3+2]);}
+function segLen(i){const a=i*3,b=((i+1)%SN)*3,x=SP[b]-SP[a],y=SP[b+1]-SP[a+1],z=SP[b+2]-SP[a+2];return Math.sqrt(x*x+y*y+z*z);}
 function insertAt(i){
   const j=(i+1)%SN,at=i+1;
   const mx=(SP[i*3]+SP[j*3])/2,my=(SP[i*3+1]+SP[j*3+1])/2,mz=(SP[i*3+2]+SP[j*3+2])/2;
@@ -678,7 +710,10 @@ function regrow(f){
   // 팔다리마다 열린 만큼(REG.share) 늘어난 속을 채울 길이. 거의 다 차기 전(0.86)에 다 들어가 있어야 터지기 전에 팔다리 끝까지 꽉 찬다
   let extra=0;if(!END.on){for(let k=1;k<5;k++)extra+=Math.max(0,REG.capL[k]-REG.capR[k])*REG.share[k];extra*=1.06+0.12*PRES;}
   const L=lenFor(f)+extra*sp0;
-  if(!END.on){const n0=L/sp0;if(n0>1700)sp0*=Math.sqrt(n0/1700);}   // 마디가 아주 많아질 때는 간격을 조금 넓혀 계산량을 누른다 (같은 길이, 더 적은 마디)
+  // 속이 빽빽해지면 물리 표본 사이를 조금 벌리고, 겉면은 계속 두 구간으로 보간한다.
+  const count=L/sp0;
+  sp0*=1+0.47*smooth(440,1520,count);
+  if(!END.on&&L/sp0>1470)sp0*=Math.sqrt(L/sp0/1470);
   const sp=Math.min(sp0,L/56);
   let seg=L/SN,g=0;apexUsed.fill(0);
   // 감은 팔다리에서 가장 멀리 들어간 마디 바로 앞에 새 마디를 놓아 끝까지 밀고 나간다 (밀기만 하면 긴 팔다리 중간에서 걸려 멈추곤 한다)
@@ -686,7 +721,7 @@ function regrow(f){
   // 끝까지 닿은 뒤에는 덜 찬 토막에 바로 길이를 보태 빽빽하게 채운다 (몸통에서 끌어오기만 기다리면 마지막에 감은 다리가 덜 찬 채 터진다)
   if(!END.on&&REG.hug>0.3){const nx=1+Math.round(2*smooth(0.9,1,f)+2*END.strain);
     for(let k=1;k<5;k++){const lack=REG.limb[k]<REG.share[k]*0.5;   // 많이 빈 팔다리는 (다시 껴안을 때처럼) 가닥이 이미 넉넉해도 밀고 나간다
-      for(let r=0;r<nx;r++){if(REG.share[k]<0.3||SN>=NMAX-8)break;if(SN>=2300&&!trimTorso())break;   // 마디가 너무 많아지면 몸통에서 덜어 팔다리로 옮긴다 (계산량은 그대로)
+      for(let r=0;r<nx;r++){if(REG.share[k]<0.3||SN>=NMAX-8)break;if(SN>=1600&&!trimTorso())break;   // 마디가 너무 많아지면 몸통에서 덜어 팔다리로 옮긴다 (계산량은 그대로)
         if(REG.ax[k]<0.95){if(seg<sp*(lack?0.62:0.85)||REG.limb[k]>REG.share[k]*1.25||!extrude(k))break;apexUsed[k]=1;REG.ax[k]=Math.max(REG.ax[k],BU[REG.ai[k]]/Math.max(REG.np[k]-1,1));}
         else{if(seg<sp*(lack?0.62:0.8)||REG.limb[k]>REG.share[k]*1.2||!densify(k))break;}
         seg=L/SN;}}}
@@ -724,12 +759,13 @@ function seg(a,b,rx0,rz0,rx1,rz1,gate){
     x0:Math.min(a.x,b.x)-m,x1:Math.max(a.x,b.x)+m,y0:Math.min(a.y,b.y)-m,y1:Math.max(a.y,b.y)+m,z0:Math.min(a.z,b.z)-m,z1:Math.max(a.z,b.z)+m};
 }
 // 몸 안쪽 칸들을 격자에 넣어 두고, 마디마다 제 자리 근처 칸만 본다 (팔다리를 감아 칸이 몇백 개로 늘어도 느려지지 않게)
-const SGC=0.1,SGH=new Int32Array(4096),SGN=new Int32Array(60000),SGS=new Int32Array(60000);let SGE=0;
-const sgKey=(x,y,z)=>((x*73856093)^(y*19349663)^(z*83492791))&4095;
+const SGC=0.1,SGH=new Int32Array(4096*5),SGN=new Int32Array(60000),SGS=new Int32Array(60000);let SGE=0;
+const sgKey=(x,y,z)=>((x&15)<<8)|((y&15)<<4)|(z&15);
 function segGrid(){SGH.fill(-1);SGE=0;
   for(let k=0;k<SEGS.length;k++){const s=SEGS[k];if(s.gate<0.2)continue;
     const x0=Math.floor(s.x0/SGC),x1=Math.floor(s.x1/SGC),y0=Math.floor(s.y0/SGC),y1=Math.floor(s.y1/SGC),z0=Math.floor(s.z0/SGC),z1=Math.floor(s.z1/SGC);
-    for(let ix=x0;ix<=x1;ix++)for(let iy=y0;iy<=y1;iy++)for(let iz=z0;iz<=z1;iz++){if(SGE>=60000)continue;const h=sgKey(ix,iy,iz),e=SGE++;SGS[e]=k;SGN[e]=SGH[h];SGH[h]=e;}}}
+    for(let ix=x0;ix<=x1;ix++)for(let iy=y0;iy<=y1;iy++)for(let iz=z0;iz<=z1;iz++){if(SGE>=60000)continue;const key=sgKey(ix,iy,iz),h=key+4096*s.limb,e=SGE++;SGS[e]=k;SGN[e]=SGH[h];SGH[h]=e;
+      if(s.entry&&SGE<60000){const j=SGE++;SGS[j]=k;SGN[j]=SGH[key];SGH[key]=j;}}}}
 function containNode(i,give){
   const px=SP[i*3],py=SP[i*3+1],pz=SP[i*3+2],r=SR[i]+(SC[i]-SR[i])*TAU;
   let best=1e9,bs=null,bt=0,blx=0,blz=0,bla=0,inside=false,deep=1e9,deepR=0.05,deepS=null,deepT=0;
@@ -737,9 +773,12 @@ function containNode(i,give){
   // (껴안아 살에 파묻힌 팔다리는 몸통과 겹치는데, 겹친 데로 드나들면 손끝·발끝만 몸통에서 새어 들어와 차고 가운데는 빈다)
   // 같은 팔다리라도 제자리 근처 칸만 본다 (몸을 여러 번 감은 팔다리는 위아래 바퀴가 맞닿아, 그리로 건너뛰면 속이 한쪽으로 쏠리며 가운데가 빈다)
   const ba=BA[i],bu=BU[i],deepL=ba>0&&bu>REG.root[ba];
-  for(let ge=SGH[sgKey(Math.floor(px/SGC),Math.floor(py/SGC),Math.floor(pz/SGC))];ge>=0;ge=SGN[ge]){
+  // 몸통은 팔다리 입구까지, 팔다리는 같은 팔다리만 검사한다. 관절 근처만 두 쪽을 확인한다.
+  const key=sgKey(Math.floor(px/SGC),Math.floor(py/SGC),Math.floor(pz/SGC));
+  for(let pass=0;pass<((ba&&!deepL)?2:1);pass++)
+  for(let ge=SGH[key+(pass?0:4096*ba)];ge>=0;ge=SGN[ge]){
     const s=SEGS[SGS[ge]];
-    if(s.limb){if(s.limb!==ba){if(!(s.entry&&ba===0))continue;}else if(s.i1<bu-6||s.i0>bu+6)continue;}else if(deepL)continue;
+    if(s.limb&&ba&&(pass||s.i1<bu-6||s.i0>bu+6))continue;
     if(px<s.x0||px>s.x1||py<s.y0||py>s.y1||pz<s.z0||pz>s.z1)continue;
     const wx=px-s.ax,wy=py-s.ay,wz=pz-s.az;
     const tc=clamp((wx*s.dx+wy*s.dy+wz*s.dz)/(s.L*s.L),0,1);
@@ -764,8 +803,8 @@ function containNode(i,give){
   SP[i*3+1]=qy+(bs.Xy*blx+bs.Zy*blz+bs.Dy*bla)*sc;
   SP[i*3+2]=qz+(bs.Xz*blx+bs.Zz*blz+bs.Dz*bla)*sc;
 }
-const HS=8192,hHead=new Int32Array(HS),hNext=new Int32Array(NMAX);let HC=0.09;
-const hkey=(x,y,z)=>((x*73856093)^(y*19349663)^(z*83492791))&(HS-1);
+const HS=32768,hHead=new Int32Array(HS),hNext=new Int32Array(NMAX);let HC=0.09;
+const hkey=(x,y,z)=>((x&31)<<10)|((y&31)<<5)|(z&31);
 function buildHash(){hHead.fill(-1);for(let i=0;i<SN;i++){const k=hkey(Math.floor(SP[i*3]/HC),Math.floor(SP[i*3+1]/HC),Math.floor(SP[i*3+2]/HC));hNext[i]=hHead[k];hHead[k]=i;}}
 function collide(st,soft){
   const skip=Math.max(2,Math.ceil(2.3*rBase/restLen)),Rs=rBase*2.9,Rs2=Rs*Rs,skipS=Math.max(skip,Math.ceil(Rs/restLen)+1);
@@ -773,26 +812,33 @@ function collide(st,soft){
     const ix=Math.floor(SP[i*3]/HC),iy=Math.floor(SP[i*3+1]/HC),iz=Math.floor(SP[i*3+2]/HC);
     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){
       let j=hHead[hkey(ix+a,iy+b,iz+c)];
-      while(j>=0){
-        if(j>i){let dd=j-i;dd=Math.min(dd,SN-dd);
+      // 머리부터 번호가 큰 순서이므로 이미 검사한 쌍에서 멈춘다.
+      while(j>i){
+        let dd=j-i;dd=Math.min(dd,SN-dd);
           if(dd>skip){const ox=SP[j*3]-SP[i*3],oy=SP[j*3+1]-SP[i*3+1],oz=SP[j*3+2]-SP[i*3+2];const L2=ox*ox+oy*oy+oz*oz,rr=(SC[i]+SC[j])*0.92;
             let k=0;
             if(L2<rr*rr&&L2>1e-14){const L=Math.sqrt(L2);k=(rr-L)/L*0.5*st;}
-            else if(soft>0&&dd>skipS&&L2<Rs2){const L=Math.sqrt(L2);k=(Rs-L)/L*0.5*soft;}
-            if(k){SP[i*3]-=ox*k;SP[i*3+1]-=oy*k;SP[i*3+2]-=oz*k;SP[j*3]+=ox*k;SP[j*3+1]+=oy*k;SP[j*3+2]+=oz*k;}}}
+            else if(soft>0&&dd>skipS&&L2<Rs2&&L2>1e-14){const L=Math.sqrt(L2);k=(Rs-L)/L*0.5*soft;}
+            if(k){SP[i*3]-=ox*k;SP[i*3+1]-=oy*k;SP[i*3+2]-=oz*k;SP[j*3]+=ox*k;SP[j*3+1]+=oy*k;SP[j*3+2]+=oz*k;}}
         j=hNext[j];
       }
     }
   }
 }
+const aoCounts=new Uint16Array(NMAX);
 function computeAO(){
   if(TAU<=0.001){SAO.fill(1,0,SN);return;}
-  buildHash();const R2=Math.pow(rBase*2.7,2);
+  buildHash();const R2=Math.pow(rBase*2.7,2);aoCounts.fill(0,0,SN);
+  const density=END.on?1:1+0.34*smooth(440,1520,SN*restLen/(rBase*1.12));
   for(let i=0;i<SN;i++){
-    const px=SP[i*3],py=SP[i*3+1],pz=SP[i*3+2],ix=Math.floor(px/HC),iy=Math.floor(py/HC),iz=Math.floor(pz/HC);let cnt=0;
-    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){let j=hHead[hkey(ix+a,iy+b,iz+c)];
-      while(j>=0){if(j!==i){const ox=SP[j*3]-px,oy=SP[j*3+1]-py,oz=SP[j*3+2]-pz;if(ox*ox+oy*oy+oz*oz<R2)cnt++;}j=hNext[j];}}
-    SAO[i]=1-clamp((cnt-4)/22,0,0.8)*TAU*(END.on?0.5:1)*(1-0.55*PRES);   // 꽉 찼을 때 빽빽한 곳이 거무죽죽해지지 않게
+    const px=SP[i*3],py=SP[i*3+1],pz=SP[i*3+2],ix=Math.floor(px/HC),iy=Math.floor(py/HC),iz=Math.floor(pz/HC);let cnt=aoCounts[i];
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){
+      for(let j=hHead[hkey(ix+a,iy+b,iz+c)];j>i;j=hNext[j]){
+        const ox=SP[j*3]-px,oy=SP[j*3+1]-py,oz=SP[j*3+2]-pz;
+        if(ox*ox+oy*oy+oz*oz<R2){cnt++;aoCounts[j]++;}
+      }
+    }
+    SAO[i]=1-clamp((cnt*density-4)/22,0,0.8)*TAU*(END.on?0.5:1)*(1-0.55*PRES);   // 꽉 찼을 때 빽빽한 곳이 거무죽죽해지지 않게
   }
 }
 const TORSO_C=new V3(0,0.78,0.0);
@@ -805,7 +851,8 @@ function cohere(k){
 function simStep(f){
   const E=END.on;
   TAU=E?END.tau:tauOf(f);regrow(f);if(!E)segGrid();
-  HC=E?Math.max(0.09,2.9*rBase):0.09;
+  let widest=0;for(let i=0;i<SN;i++)if(SC[i]>widest)widest=SC[i];
+  HC=Math.max(2.9*rBase,1.84*widest,0.035);
   const damp=E?0.93:0.95;
   for(let i=0;i<SN;i++){
     const o=i*3;const vx=(SP[o]-SQ[o])*damp,vy=(SP[o+1]-SQ[o+1])*damp,vz=(SP[o+2]-SQ[o+2])*damp;
@@ -829,10 +876,10 @@ function simStep(f){
   const soft=0.11*smooth(0.1,0.9,TAU),stC=0.85*smooth(0,0.12,TAU);
   const kH=0.5*(1-smooth(0,E?0.62:0.4,TAU)),S=heartS(f),hv=[0,0,0];heartOrigin(f);const ox=HO.x,oy=HO.y,zh=HO.z;   // 터진 뒤에는 조금 일찍부터 하트 속 제자리로 끌려 들어간다
   for(let it=0;it<4;it++){
-    for(let i=0;i<SN;i++){const j=(i+1)%SN;const o=i*3,p=j*3;const dx=SP[p]-SP[o],dy=SP[p+1]-SP[o+1],dz=SP[p+2]-SP[o+2];const L=Math.hypot(dx,dy,dz)+1e-9;const k=(L-restLen)/L*0.5;
+    for(let i=0;i<SN;i++){const j=(i+1)%SN;const o=i*3,p=j*3;const dx=SP[p]-SP[o],dy=SP[p+1]-SP[o+1],dz=SP[p+2]-SP[o+2];const L=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9;const k=(L-restLen)/L*0.5;
       SP[o]+=dx*k;SP[o+1]+=dy*k;SP[o+2]+=dz*k;SP[p]-=dx*k;SP[p+1]-=dy*k;SP[p+2]-=dz*k;}
     if(TAU>0.001){const rest2=restLen*1.9;
-      for(let i=0;i<SN;i++){const j=(i+2)%SN;const o=i*3,p=j*3;const dx=SP[p]-SP[o],dy=SP[p+1]-SP[o+1],dz=SP[p+2]-SP[o+2];const L=Math.hypot(dx,dy,dz)+1e-9;if(L>=rest2)continue;const k=(L-rest2)/L*0.5*0.16*TAU;
+      for(let i=0;i<SN;i++){const j=(i+2)%SN;const o=i*3,p=j*3;const dx=SP[p]-SP[o],dy=SP[p+1]-SP[o+1],dz=SP[p+2]-SP[o+2];const L=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9;if(L>=rest2)continue;const k=(L-rest2)/L*0.5*0.16*TAU;
         SP[o]+=dx*k;SP[o+1]+=dy*k;SP[o+2]+=dz*k;SP[p]-=dx*k;SP[p+1]-=dy*k;SP[p+2]-=dz*k;}
       if(it!==2){buildHash();collide(stC,soft);}}
     if(kH>0){for(let i=0;i<SN;i++){heartAt(SU[i],hv);const o=i*3,tx=ox+hv[0]*S,ty=oy+hv[1]*S,tz=zh;
@@ -845,7 +892,9 @@ function jolt(vy,vz,yMin){for(let i=0;i<SN;i++){const o=i*3;const k=smooth(yMin,
 function pump(a){for(let i=0;i<SN;i++){const o=i*3;const ox=SP[o]-TORSO_C.x,oy=SP[o+1]-TORSO_C.y,oz=SP[o+2]-TORSO_C.z,l=Math.hypot(ox,oy,oz)+1e-6;SQ[o]-=ox/l*a;SQ[o+1]-=oy/l*a;SQ[o+2]-=oz/l*a;}}
 
 /* 겉면 메쉬 — 마디 사이를 둘로 쪼개 매끄럽게 */
-const TM=14,TRMAX=NMAX*2+2;
+const TM=12,TRMAX=NMAX*2+2;
+const ringCos=new Float64Array(TM),ringSin=new Float64Array(TM),tubeFrame=new Float32Array(TRMAX*3);
+for(let j=0;j<TM;j++){const th=j/TM*6.283185307;ringCos[j]=Math.cos(th);ringSin[j]=Math.sin(th);}
 const tubeGeo=new THREE.BufferGeometry();
 const tP=new Float32Array(TRMAX*TM*3),tN=new Float32Array(TRMAX*TM*3),tPu=new Float32Array(TRMAX*TM),tAO=new Float32Array(TRMAX*TM),tTo=new Float32Array(TRMAX*TM);
 tubeGeo.setAttribute('position',new THREE.BufferAttribute(tP,3).setUsage(THREE.DynamicDrawUsage));
@@ -885,7 +934,7 @@ function buildTube(t){
   }
   // 평행 이동 틀 (닫힌 고리라 마지막에 비틀림을 고르게 나눈다)
   const Tn=new V3(),Nn=new V3(),Bn=new V3(),prevN=new V3(),tmpv=new V3();
-  const frN=new Float32Array(R*3);
+  const frN=tubeFrame;
   const tan=(k,out)=>{const a=((k-1+R)%R)*3,b=((k+1)%R)*3;return out.set(rc[b]-rc[a],rc[b+1]-rc[a+1],rc[b+2]-rc[a+2]).normalize();};
   tan(0,Tn);prevN.set(0,0,1);if(Math.abs(Tn.z)>0.9)prevN.set(1,0,0);prevN.addScaledVector(Tn,-prevN.dot(Tn)).normalize();
   const N0=prevN.clone();frN[0]=N0.x;frN[1]=N0.y;frN[2]=N0.z;
@@ -902,11 +951,11 @@ function buildTube(t){
     const pu=pulseAt(ru[k],t)*TAU,rad=rr[k]*(1+0.23*pu+0.045*be*hm);
     // 굵기가 변하는 곳은 그만큼 겉면이 기운다
     const ka=((k-1+R)%R),kb=((k+1)%R);
-    const ds=Math.hypot(rc[kb*3]-rc[ka*3],rc[kb*3+1]-rc[ka*3+1],rc[kb*3+2]-rc[ka*3+2]);
+    const dx=rc[kb*3]-rc[ka*3],dy=rc[kb*3+1]-rc[ka*3+1],dz=rc[kb*3+2]-rc[ka*3+2],ds=Math.sqrt(dx*dx+dy*dy+dz*dz);
     const dr=clamp((rr[kb]-rr[ka])/Math.max(ds,1e-6),-0.9,0.9),nl=1/Math.sqrt(1+dr*dr);
     const eh=END.on?END.hk:0,tone=(0.5+0.5*vnoise(ru[k]*13.0))*TAU*(1-eh),pc=Math.min(1,pu+0.30*be*hm),aoK=lerp(rao[k],1,eh);
     for(let j=0;j<TM;j++){
-      const th=j/TM*6.283185307,c=Math.cos(th),s=Math.sin(th);
+      const c=ringCos[j],s=ringSin[j];
       const nx=Nn.x*c+Bn.x*s,ny=Nn.y*c+Bn.y*s,nz=Nn.z*c+Bn.z*s;
       const o=(kk*TM+j)*3;
       tP[o]=rc[k*3]+nx*rad;tP[o+1]=rc[k*3+1]+ny*rad;tP[o+2]=rc[k*3+2]+nz*rad;
@@ -915,7 +964,9 @@ function buildTube(t){
     }
   }
   tubeGeo.setDrawRange(0,(rows-1)*TM*6);
-  for(const a of ['position','normal','aPulse','aAO','aTone'])tubeGeo.attributes[a].needsUpdate=true;
+  for(const a of ['position','normal','aPulse','aAO','aTone']){
+    const attr=tubeGeo.attributes[a];attr.clearUpdateRanges();attr.addUpdateRange(0,rows*TM*attr.itemSize);attr.needsUpdate=true;
+  }
 }
 
 /* 하트 껍질 — 매끈하고 통통한 하트. 속 가닥이 접혀 커지는 동안 껍질은 그 위로 오그라들어 붙고,
@@ -1001,15 +1052,31 @@ function buildHeart(f,t){
 }
 
 /* 살이 안에서 밀리는 만큼 부푼다 */
-const HS2=16384,HC2=0.06,h2Head=new Int32Array(HS2),h2Next=new Int32Array(NMAX);
-const hkey2=(x,y,z)=>((x*73856093)^(y*19349663)^(z*83492791))&(HS2-1);
-function buildHash2(){h2Head.fill(-1);for(let i=0;i<SN;i++){const k=hkey2(Math.floor(SP[i*3]/HC2),Math.floor(SP[i*3+1]/HC2),Math.floor(SP[i*3+2]/HC2));h2Next[i]=h2Head[k];h2Head[k]=i;}}
+// 속 가닥이 닿는 칸에만 마디를 미리 등록한다. 피부의 각 점은 한 칸만 읽는다.
+const HC2=0.042,h2Head=new Int32Array(32768);
+let h2Node=new Uint16Array(NMAX*56),h2Next=new Int32Array(h2Node.length);
+function hkey2(x,y,z){return ((x&31)<<10)|((y&31)<<5)|(z&31);}
+function buildHash2(){
+  h2Head.fill(-1);let n=0;
+  for(let i=0;i<SN;i++){
+    const o=i*3,x=SP[o],y=SP[o+1],z=SP[o+2],r=SR[i]+0.0045+0.024;
+    const x0=Math.floor((x-r)/HC2),x1=Math.floor((x+r)/HC2),y0=Math.floor((y-r)/HC2),y1=Math.floor((y+r)/HC2),z0=Math.floor((z-r)/HC2),z1=Math.floor((z+r)/HC2);
+    const end=n+(x1-x0+1)*(y1-y0+1)*(z1-z0+1);
+    if(end>h2Node.length){
+      const cap=Math.max(h2Node.length*2,end);
+      const a=new Uint16Array(cap),b=new Int32Array(cap);a.set(h2Node);b.set(h2Next);h2Node=a;h2Next=b;
+    }
+    for(let a=x0;a<=x1;a++)for(let b=y0;b<=y1;b++)for(let c=z0;c<=z1;c++){
+      const k=hkey2(a,b,c);h2Node[n]=i;h2Next[n]=h2Head[k];h2Head[k]=n++;
+    }
+  }
+}
 function bulge(x,y,z,lift){
-  const ix=Math.floor(x/HC2),iy=Math.floor(y/HC2),iz=Math.floor(z/HC2);let best=0;
-  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){
-    let j=h2Head[hkey2(ix+a,iy+b,iz+c)];
-    while(j>=0){const dx=x-SP[j*3],dy=y-SP[j*3+1],dz=z-SP[j*3+2];const d2=dx*dx+dy*dy+dz*dz,rr=SR[j]+0.0045+lift;
-      if(d2<rr*rr){const pen=rr-Math.sqrt(d2);if(pen>best)best=pen;} j=h2Next[j];}
+  const k=hkey2(Math.floor(x/HC2),Math.floor(y/HC2),Math.floor(z/HC2));
+  let best=0;
+  for(let n=h2Head[k];n>=0;n=h2Next[n]){
+    const i=h2Node[n],o=3*i,dx=x-SP[o],dy=y-SP[o+1],dz=z-SP[o+2],d2=dx*dx+dy*dy+dz*dz,rr=SR[i]+0.0045+lift;
+    if(d2<rr*rr)best=Math.max(best,rr-Math.sqrt(d2));
   }
   return best>0?best*(1.15+0.75*PRES):0;
 }
@@ -1125,14 +1192,17 @@ function squeezeAt(y){
 }
 // 감은 팔다리가 살을 누른 자국: 이번 프레임 팔다리 중심선 토막을 격자에 넣어 두고, 살 꼭짓점마다 가까운 토막만 본다.
 // 팔다리 밑의 살은 팔다리 아랫면까지 눌려 들어가고, 그 사이 살은 조금 불거진다
-const CT={rim:0,on:false,n:0,S:new Float32Array(1400*8),head:new Int32Array(4096),next:new Int32Array(16000),seg:new Int32Array(16000),ne:0,C:0.07,p:0};
-function ctKey(ix,iy,iz){return((ix*73856093)^(iy*19349663)^(iz*83492791))&4095;}
+const CT={rim:0,on:false,n:0,S:new Float32Array(1400*8),inv:new Float64Array(1400),limit:new Float64Array(1400),head:new Int32Array(4096),next:new Int32Array(16000),seg:new Int32Array(16000),ne:0,C:0.07,p:0};
+function ctKey(ix,iy,iz){return ((ix&15)<<8)|((iy&15)<<4)|(iz&15);}
 function contactBuild(list){
   CT.head.fill(-1);CT.n=0;CT.ne=0;const C=CT.C,S=CT.S;
   for(const L of list){const P=L.P,R=L.R;
     for(let i=L.i0;i<P.length-1&&CT.n<1400;i++){const a=P[i],b=P[i+1],sI=CT.n++,o=sI*8;
       S[o]=a.x;S[o+1]=a.y;S[o+2]=a.z;S[o+3]=b.x;S[o+4]=b.y;S[o+5]=b.z;S[o+6]=R[i];S[o+7]=R[i+1];
       const rr=Math.max(R[i],R[i+1])*1.95+0.006;
+      const dx=S[o+3]-S[o],dy=S[o+4]-S[o+1],dz=S[o+5]-S[o+2],l2=dx*dx+dy*dy+dz*dz;
+      CT.inv[sI]=1/(l2||1e-9);CT.limit[sI]=(rr+Math.sqrt(l2))**2;
+      S[o+3]=dx;S[o+4]=dy;S[o+5]=dz;
       const x0=Math.floor((Math.min(a.x,b.x)-rr)/C),x1=Math.floor((Math.max(a.x,b.x)+rr)/C),y0=Math.floor((Math.min(a.y,b.y)-rr)/C),y1=Math.floor((Math.max(a.y,b.y)+rr)/C),z0=Math.floor((Math.min(a.z,b.z)-rr)/C),z1=Math.floor((Math.max(a.z,b.z)+rr)/C);
       for(let ix=x0;ix<=x1;ix++)for(let iy=y0;iy<=y1;iy++)for(let iz=z0;iz<=z1;iz++){if(CT.ne>=16000)continue;const k=ctKey(ix,iy,iz),e=CT.ne++;CT.seg[e]=sI;CT.next[e]=CT.head[k];CT.head[k]=e;}}}
   CT.on=CT.n>0;
@@ -1141,12 +1211,14 @@ function contactBuild(list){
 function contactDepth(x,y,z){
   CT.rim=0;if(!CT.on)return 0;
   const C=CT.C;let e=CT.head[ctKey(Math.floor(x/C),Math.floor(y/C),Math.floor(z/C))];if(e<0)return 0;
-  torsoCur(y,_tr);let nx=x,nz=z-_tr[2];const nl=Math.hypot(nx,nz)||1;nx/=nl;nz/=nl;
+  torsoCur(y,_tr);let nx=x,nz=z-_tr[2];const nl=Math.sqrt(nx*nx+nz*nz)||1;nx/=nl;nz/=nl;
   const S=CT.S;let best=0,rim=0;
-  for(;e>=0;e=CT.next[e]){const o=CT.seg[e]*8;
-    const ax=S[o],ay=S[o+1],az=S[o+2],ex=S[o+3]-ax,ey=S[o+4]-ay,ez=S[o+5]-az,L2=ex*ex+ey*ey+ez*ez||1e-9;
-    let t=((x-ax)*ex+(y-ay)*ey+(z-az)*ez)/L2;t=t<0?0:t>1?1:t;
-    const vx=x-ax-ex*t,vy=y-ay-ey*t,vz=z-az-ez*t,r=S[o+6]+(S[o+7]-S[o+6])*t,d2=vx*vx+vy*vy+vz*vz;
+  for(;e>=0;e=CT.next[e]){
+    const idx=CT.seg[e],o=idx*8,ax=x-S[o],ay=y-S[o+1],az=z-S[o+2];
+    if(ax*ax+ay*ay+az*az>CT.limit[idx])continue;
+    const ex=S[o+3],ey=S[o+4],ez=S[o+5];
+    let t=(ax*ex+ay*ey+az*ez)*CT.inv[idx];t=t<0?0:t>1?1:t;
+    const vx=ax-ex*t,vy=ay-ey*t,vz=az-ez*t,r=S[o+6]+(S[o+7]-S[o+6])*t,d2=vx*vx+vy*vy+vz*vz;
     const rw=r*0.9;
     if(d2>=r*r){if(d2<(r+rw)*(r+rw)){const q=1-(Math.sqrt(d2)-r)/rw;if(q*q*r>rim)rim=q*q*r;}continue;}   // 팔다리 바로 옆: 눌린 살이 둑처럼 솟는다
     const vn=vx*nx+vz*nz,disc=vn*vn-d2+r*r;if(disc<0)continue;const tt=vn+Math.sqrt(disc);if(tt>best)best=tt;}
@@ -1270,12 +1342,12 @@ function buildHand(handed,curl,thumbCurl){
   g.scale.setScalar(1.06);
   return g;
 }
-function swapHand(h,nh){
-  h.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry!==eyeGeo)o.geometry.dispose();});
-  h.clear();h.add(...nh.children);
+function swapHand(h,other){
+  const old=h.children.slice();h.clear();h.add(...other.children);other.add(...old);
 }
 const handL=buildHand('L',1.0,1.0);char.add(handL);handL.userData.hug=false;
 const handR=buildHand('R',0.10,0.10);char.add(handR);
+const spareL=buildHand('L',0.40,0.25),spareR=buildHand('R',0.22,0.15);
 const gripHand=buildHand('L',0.50,0.48);gripHand.visible=false;char.add(gripHand);
 function placeHand(h,wrist,u,n){
   const uu=u.clone().normalize(),nn=n.clone().addScaledVector(uu,-n.dot(uu)).normalize();
@@ -1520,7 +1592,7 @@ function buildCharacter(f,t){
    placeHand(grasp?gripHand:handL,ptsL[n].clone().addScaledVector(uL.clone().normalize(),-0.006),uL,nL);
    placeHand(handR,ptsR[n].clone().addScaledVector(uR.clone().normalize(),-0.006),uR,nR);
    if(hug!==handL.userData.hug){handL.userData.hug=hug;
-     swapHand(handL,buildHand('L',hug?0.40:1.0,hug?0.25:1.0));swapHand(handR,buildHand('R',hug?0.22:0.10,hug?0.15:0.10));}}
+     swapHand(handL,spareL);swapHand(handR,spareR);}}
   // 다리: 두 다리 곡선을 먼저 다 만든 뒤, 감긴 다리는 팔 위로, 나중에 감은 왼다리는 먼저 감은 오른다리 위로 넘긴다
   const sw3=(1+0.22*smooth(0.55,1,f))*(1+0.14*stx),LG=[],legRad=(s,wl)=>LEG_R(s)*sw3*(1-0.40*wl*smooth(0.03,0.2,s)*(1-smooth(0.80,0.96,s)))*(1-0.38*smooth(0.3,0.6,wl)*smooth(0.93,1,s));   // 감으면 발목 끝이 가늘어져 발 속으로 들어간다
   const armTop=armRad(0.5)*(2-sinkA);   // 감긴 팔 윗면이 맨살에서 솟은 높이
@@ -1824,14 +1896,15 @@ function makeTargets(w,h){
   rtIn=new THREE.WebGLRenderTarget(w,h,{type,depthBuffer:true,depthTexture:new THREE.DepthTexture(w,h)});
   const qw=Math.max(1,Math.round(w/4)),qh=Math.max(1,Math.round(h/4));
   rtH=new THREE.WebGLRenderTarget(qw,qh,{type});rtV=new THREE.WebGLRenderTarget(qw,qh,{type});
-  rtBg=new THREE.WebGLRenderTarget(w,h,{type,samples:Math.min(4,renderer.capabilities.maxSamples)});
+  // 흐린 배경만 고해상도 기기에서 제한한다. 캐릭터와 속 가닥의 깊이 버퍼는 원본 해상도를 유지한다.
+  const bgScale=Math.min(1,Math.sqrt(1280000/(w*h)));
+  rtBg=new THREE.WebGLRenderTarget(Math.max(1,Math.round(w*bgScale)),Math.max(1,Math.round(h*bgScale)),{type,samples:Math.min(4,renderer.capabilities.maxSamples)});
   rtBh=new THREE.WebGLRenderTarget(qw,qh,{type});rtBv=new THREE.WebGLRenderTarget(qw,qh,{type});
   T.tIn.value=rtIn.texture;T.tInDepth.value=rtIn.depthTexture;T.tInBlur.value=rtV.texture;T.uRes.value.set(w,h);
   T.tBg.value=rtBg.texture;bgComp.material.uniforms.tA.value=rtBg.texture;bgComp.material.uniforms.tB.value=rtBv.texture;
 }
 function blur(src,a,b,passes,spread){
-  blurMat.uniforms.tSrc.value=src;blurMat.uniforms.uDir.value.set(spread/src.image.width*(src.image.width/a.width),0);
-  blurMat.uniforms.uDir.value.set(spread*4/(src.image.width),0);renderer.setRenderTarget(a);renderer.render(fsScene,fsCam);
+  blurMat.uniforms.tSrc.value=src;blurMat.uniforms.uDir.value.set(spread*4/T.uRes.value.x,0);renderer.setRenderTarget(a);renderer.render(fsScene,fsCam);
   for(let k=0;k<passes;k++){
     blurMat.uniforms.tSrc.value=a.texture;blurMat.uniforms.uDir.value.set(0,spread/a.height);renderer.setRenderTarget(b);renderer.render(fsScene,fsCam);
     if(k===passes-1)break;
@@ -2725,7 +2798,7 @@ function restoreEffects(){
   if(!AC)return;
   FXG.gain.cancelScheduledValues(AC.currentTime);FXG.gain.setValueAtTime(0.9,AC.currentTime);
 }
-function advance(dt,simOn=true){
+function advance(dt,simOn=true,poseOnly=false){
   if(dt>1/60+1e-7&&END.phase!==2){
     while(dt>1/60+1e-7){advance(1/60,false);dt-=1/60;}
   }
@@ -2785,7 +2858,8 @@ function advance(dt,simOn=true){
   faceLook(dt);if(END.phase===1)finalLook();
   if(G.state==='caught')stepCrowd(dt);
   if(!simOn)return;
-  buildHash();buildHash2();buildCharacter(simFill,simT);applyLimbBinding();
+  buildHash2();buildCharacter(simFill,simT);applyLimbBinding();
+  if(poseOnly&&G.state==='play'&&END.phase===0)return;
   simStep(simFill);rebindLimbs();
   if(END.phase===1&&END.t>=STRAIN_T)pop();
 }
@@ -2884,11 +2958,12 @@ function draw(){
   placeSay();placeLaughs();
 }
 let avg=16,skipSim=false,BLUR=0.62;
-// 들킨 순간은 잠깐 멈춘 듯 느려진다. 화면이 느린 기기에서는 무거운 계산만 한 프레임씩 건너뛴다 (게임 시간은 그대로 흐른다)
+// 들킨 순간은 잠깐 멈춘 듯 느려진다. 느린 기기에서도 손과 표정은 매 프레임 그린다. 몸속 물리만 한 번씩 쉰다.
 function loop(now){if(lost||$('#langDlg').open){last=now;requestAnimationFrame(loop);return;}
   const dt=Math.min((now-last)/1000,1/20);last=now;avg=avg*0.95+(dt*1000)*0.05;
   if(!document.hidden){let d=dt;if(G.freeze>0){G.freeze-=dt;d=dt*0.08;}
-    if(avg>30&&skipSim&&END.phase===0){skipSim=false;advance(d,false);}else{skipSim=true;advance(d,true);}draw();}requestAnimationFrame(loop);}
+    const light=avg>27&&skipSim&&END.phase===0&&G.state==='play'&&SN>360;
+    skipSim=!light;advance(d,true,light);draw();}requestAnimationFrame(loop);}
 
 applyPalette(PAL[Q.get('pal')]?Q.get('pal'):'cobalt');
 if(Q.has('blur'))BLUR=+Q.get('blur');
@@ -2911,7 +2986,7 @@ if(STILL){
    if(Q.has('wrap'))u.uWrap.value=+Q.get('wrap');if(Q.has('envk'))u.uEnvK.value=+Q.get('envk');if(Q.has('sss'))u.uSSS.value=+Q.get('sss');if(Q.has('sssc'))u.uSSSCol.value.set('#'+Q.get('sssc'));}
   if(Q.has('yaw'))char.rotation.y=+Q.get('yaw');
   if(Q.has('vh')){CAM.visH=+Q.get('vh');if(Q.has('cy'))CAM.cy=+Q.get('cy');if(Q.has('cx'))CAM.cx=+Q.get('cx');CAM.zoom=0;}
-  buildHash();buildHash2();buildCharacter(simFill,simT);draw();window.__ready=true;
+  buildHash2();buildCharacter(simFill,simT);draw();window.__ready=true;
 }else if(FILM){document.body.classList.add('film');simFill=fillTarget;if(Q.has('play'))startGame();if(Q.has('yaw'))char.rotation.y=+Q.get('yaw');if(Q.has('vh')){CAM.visH=+Q.get('vh');if(Q.has('cy'))CAM.cy=+Q.get('cy');CAM.lock=true;}window.__ready=true;}else{LANG.refresh();requestAnimationFrame(loop);window.__ready=true;}
 const BOT={want:false,at:0,goals:[3,1,2,4,1,2],k:0,late:0};
 function botStep(){const f=G.face,a=Math.abs(wrapA(f.yaw)),T=window.FILMT||0;
